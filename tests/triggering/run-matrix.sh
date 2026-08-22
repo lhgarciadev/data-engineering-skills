@@ -202,5 +202,19 @@ if [ ! -x "$SCRIPT_DIR/rescore.sh" ]; then
   echo "    No authoritative verdict was produced. Do not report the table above." >&2
   exit 1
 fi
+# Every matrix that could define a case in this directory, not just the one this
+# invocation ran. A campaign is routinely two invocations into one shared outdir
+# -- matrix.tsv then matrix-adversarial.tsv, exactly as the 2026-08-08 baseline
+# records -- and rescore.sh calls a case it has no expectation for NOEXPECT and
+# exits 1. Passing only "$MATRIX" would fail the second invocation of a correct
+# campaign. Extra expectations are harmless: rescore.sh looks them up per result
+# file found, so a matrix defining cases absent from the directory costs nothing.
+MATRICES=("$MATRIX")
+for m in "$SCRIPT_DIR"/matrix*.tsv; do
+  [ -f "$m" ] || continue
+  [ "$m" = "$MATRIX" ] && continue
+  MATRICES+=("$m")
+done
+
 echo "=== authoritative chain-aware verdict (rescore.sh) ===" >&2
-"$SCRIPT_DIR/rescore.sh" "$OUTDIR" "$MATRIX"
+"$SCRIPT_DIR/rescore.sh" "$OUTDIR" "${MATRICES[@]}"
