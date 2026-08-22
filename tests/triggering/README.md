@@ -23,21 +23,36 @@ models confabulate about their own context.
 **`rescore.sh` is the authoritative verdict.** A domain skill counts if it fires
 *anywhere* in the invocation chain; `POSITIONS` records where.
 
-`run-matrix.sh` prints a live verdict while it runs, and writes it to `summary.tsv`
-under a column named **`VERDICT_POS1`** — it looks only at the first skill invoked, and
-the column carries that in its name rather than in a caveat nobody reads. Do not report
-it. The superpowers `SessionStart` hook mandates a
-process skill first — verbatim: *"Fix this bug → systematic-debugging first, then domain
-skills"* — so a correct session in this environment routinely looks like
+**`run-matrix.sh` now runs it for you.** Since 2026-08-21 the runner ends by invoking
+`rescore.sh` itself and printing the chain-aware table last; if `rescore.sh` is missing or
+not executable the run exits 1 rather than leaving the position-1 table as the only
+result on screen. Running `rescore.sh` by hand is still supported and still the way to
+re-score saved logs, but forgetting to is no longer a way to be wrong.
+
+The runner also still prints a live per-rep line and writes `summary.tsv` under a column
+named **`VERDICT_POS1`** — it looks only at the first skill invoked. It is kept for
+`DISTRIBUTION` and `REFS`; its PASS/FAIL is not the verdict and the column carries that in
+its name. The superpowers `SessionStart` hook mandates a process skill first — verbatim:
+*"Fix this bug → systematic-debugging first, then domain skills"* — so a correct session
+in this environment routinely looks like
 
 ```
 superpowers:systematic-debugging  ->  dataforge:pipelines-architecture-data-engineering
 ```
 
-Scoring position 1 marks that as a failure. Doing so manufactured a "superpowers crowds
-out the suite" finding across four cases; re-scoring the same saved logs chain-aware
-showed two of the four had been routing correctly all along, at position 2. Trust
-`rescore.sh`.
+Scoring position 1 marks that as a failure. **It has now done so twice.** First it
+manufactured a "superpowers crowds out the suite" finding across four cases; re-scoring
+the same saved logs chain-aware showed two of the four had been routing correctly all
+along, at position 2. Then on 2026-08-21 it manufactured a P8 regression — reported as
+`0/3 FAIL` on opus against a `3/3 PASS` baseline, and only disproved after a full control
+run against the pre-edit skill file. Chain-aware, both runs were `3/3 PASS` at position 2
+and nothing had regressed at all.
+
+Both times the caveat was printed on screen, directly above the table, and both times it
+lost to the table. That is why the runner now scores itself instead of asking: a harness
+that knows its own headline number is misleading should not be printing it and hoping.
+A verify run reproduces the divergence deliberately — position-1 `FAIL` and authoritative
+`PASS` for the same case, one under the other.
 
 Because every probe's raw event log is kept, re-scoring never requires re-running.
 
@@ -175,20 +190,7 @@ under `tests/quality-uplift/` — *did the right skill fire*, not *was the answe
 and nothing about that eval's closure on 2026-08-20 applies here. Its backlog lives in
 this file, with the live items below.
 
-**Open — one regression, plus items that block nothing.**
-
-- **P8 lost its position-2 router hop on opus, and it is not a wording problem.**
-  `2026-08-08-iac-routing.md` recorded P8 at 3/3 PASS with the chain
-  `superpowers:brainstorming > data-engineering`. Re-run on 2026-08-21, same case, same
-  `with` arm, same opus model: 0/3, chain `superpowers:brainstorming` alone — brainstorming
-  fires and never hands off. The control isolates the cause: the run was repeated against
-  the pre-edit `skills/data-engineering/SKILL.md` restored from `HEAD`, and it failed 0/3
-  identically, so the router's own description is exonerated and the change is upstream of
-  this repo — the process skill is terminating the chain rather than passing to the domain
-  router. P8 is the only matrix case that targets the orchestrator, so this is the suite's
-  entire coverage of cross-domain routing going dark. What it needs is a probe of where
-  brainstorming stops, not another edit to the router's description; re-reading the
-  handoff wording in the superpowers hook is the place to start.
+**Open — nothing that blocks a run.**
 
 - `await_memory` is still duplicated across the two harnesses. Low stakes: it is a memory
   wait, not a measurement, and a divergence changes pacing rather than results.
@@ -200,6 +202,10 @@ this file, with the live items below.
   **Deliberately deferred on 2026-08-20:** it costs real calls and unblocks nothing, since
   the day-to-day verdict is given on the model actually in use. Do it when someone needs
   to detect drift on the weak model, not before.
+  **Second haiku data point, 2026-08-21:** P8 scored chain-aware on haiku is `0/1 FAIL`,
+  chain `superpowers:brainstorming` with no hop to the router — while the same case in the
+  same condition is `3/3 PASS` at position 2 on opus. It matches the documented pattern
+  rather than contradicting it, and one rep is still not a baseline.
 
 **Closed 2026-08-20 — the chain extractor's three copies.** `run-matrix.sh`, `rescore.sh`
 and `../quality-uplift/generate-answers.sh` each carry the `jq` filter that defines "the

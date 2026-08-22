@@ -181,11 +181,26 @@ wait
   cat "$OUTDIR"/*.result 2>/dev/null | sort
 } > "$OUTDIR/summary.tsv"
 
-pass=$(grep -c $'\tPASS\t' "$OUTDIR/summary.tsv" || true)
-flaky=$(grep -c $'\tFLAKY\t' "$OUTDIR/summary.tsv" || true)
 total=$(( $(wc -l < "$OUTDIR/summary.tsv") - 1 ))
 echo "" >&2
-echo "=== $ARM / $MODEL / ${REPS} reps : $pass PASS, $flaky FLAKY, of $total cases ===" >&2
-echo "    VERDICT_POS1 scores the first skill only. For the authoritative verdict:" >&2
-echo "    ./rescore.sh $OUTDIR $MATRIX" >&2
+echo "--- $ARM / $MODEL / ${REPS} reps, $total cases : position-1 view, NOT the verdict ---" >&2
+echo "    Kept for DISTRIBUTION and REFS. Its PASS/FAIL column scores the first skill" >&2
+echo "    only, so a correct chain that opens with a process skill reads as FAIL here." >&2
 column -t -s $'\t' "$OUTDIR/summary.tsv"
+
+# The authoritative, chain-aware verdict — printed last, and printed always.
+#
+# This used to be a second command the reader had to remember to run. They did
+# not: scoring position 1 manufactured a "superpowers crowds out the suite"
+# finding across four cases, and on 2026-08-21 a false P8 regression that cost a
+# full control run to disprove. Both times the caveat was on screen and both
+# times it lost to the table underneath it. A harness that knows its own headline
+# number is misleading should not be printing it and hoping.
+echo "" >&2
+if [ ! -x "$SCRIPT_DIR/rescore.sh" ]; then
+  echo "GATE FAILED — rescore.sh missing or not executable at $SCRIPT_DIR." >&2
+  echo "    No authoritative verdict was produced. Do not report the table above." >&2
+  exit 1
+fi
+echo "=== authoritative chain-aware verdict (rescore.sh) ===" >&2
+"$SCRIPT_DIR/rescore.sh" "$OUTDIR" "$MATRIX"
