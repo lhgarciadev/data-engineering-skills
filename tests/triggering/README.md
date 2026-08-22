@@ -175,7 +175,20 @@ under `tests/quality-uplift/` — *did the right skill fire*, not *was the answe
 and nothing about that eval's closure on 2026-08-20 applies here. Its backlog lives in
 this file, with the live items below.
 
-**Open — nothing that blocks a run.**
+**Open — one regression, plus items that block nothing.**
+
+- **P8 lost its position-2 router hop on opus, and it is not a wording problem.**
+  `2026-08-08-iac-routing.md` recorded P8 at 3/3 PASS with the chain
+  `superpowers:brainstorming > data-engineering`. Re-run on 2026-08-21, same case, same
+  `with` arm, same opus model: 0/3, chain `superpowers:brainstorming` alone — brainstorming
+  fires and never hands off. The control isolates the cause: the run was repeated against
+  the pre-edit `skills/data-engineering/SKILL.md` restored from `HEAD`, and it failed 0/3
+  identically, so the router's own description is exonerated and the change is upstream of
+  this repo — the process skill is terminating the chain rather than passing to the domain
+  router. P8 is the only matrix case that targets the orchestrator, so this is the suite's
+  entire coverage of cross-domain routing going dark. What it needs is a probe of where
+  brainstorming stops, not another edit to the router's description; re-reading the
+  handoff wording in the superpowers hook is the place to start.
 
 - `await_memory` is still duplicated across the two harnesses. Low stakes: it is a memory
   wait, not a measurement, and a divergence changes pacing rather than results.
