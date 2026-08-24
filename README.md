@@ -21,7 +21,7 @@ Claude Code users who prefer the plugin/marketplace flow instead of manual symli
 
 | Skill | Covers |
 |---|---|
-| `data-engineering` | Orchestrator — routes cross-domain tasks to the relevant skill(s) below |
+| `data-engineering` | Orchestrator — routes a cross-domain task to the relevant skill(s) below, prunes what comes back by cost of reversal, and synthesizes; also the entry point for judging whether a design is larger than its requirements justify |
 | `python-data-engineering` | Generators/streaming, decorators, context managers, OOP for pipelines, GIL/concurrency, memory/performance, validation, external API consumption, production patterns |
 | `sql-data-engineering` | Query optimization, window functions, CTEs, joins, aggregation, execution plans, and indexing across major SQL engines |
 | `spark-data-engineering` | Spark/PySpark execution model, shuffle and partitioning, joins and data skew, caching and file formats, Adaptive Query Execution, executor/driver memory, and PySpark-specific concerns |

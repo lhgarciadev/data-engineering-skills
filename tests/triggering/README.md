@@ -111,11 +111,28 @@ defensible answer.
 ./run-matrix.sh -m opus -a with -c D2 -r 5         # one case
 ```
 
-Then score:
+**The runner scores itself.** Since 2026-08-21 it ends by invoking `rescore.sh` over its
+own output directory and printing the chain-aware table last, passing every `matrix*.tsv`
+in this directory rather than only the one it ran. Running `rescore.sh` by hand is still
+how you re-score saved logs under a corrected expectation:
 
 ```bash
 ./rescore.sh results/base-opus-with matrix.tsv matrix-adversarial.tsv
 ```
+
+**A full campaign is two invocations into one shared output directory** — the shape every
+digest under `baselines/` was produced with, and the shape the auto-rescore has to
+tolerate, since after the second invocation the directory holds cases from both matrices:
+
+```bash
+./run-matrix.sh -m opus -a with -r 3 -j 1 -o results/campaign
+./run-matrix.sh -m opus -a with -r 3 -j 1 -f matrix-adversarial.tsv -o results/campaign
+ls results/campaign/*.jsonl | wc -l     # count BEFORE scoring: cases x reps
+```
+
+Count the files before reading any verdict. The 2026-08-08 campaign returned exit 0 having
+produced 101 files where 120 were required, because only the first invocation had run —
+`run-matrix.sh` takes `matrix.tsv` by default and only `-f` changes that.
 
 `rescore.sh` **exits non-zero when it cannot score what it was pointed at**, rather than
 printing a table of `FAIL`s that read as findings:
@@ -206,6 +223,26 @@ this file, with the live items below.
   chain `superpowers:brainstorming` with no hop to the router — while the same case in the
   same condition is `3/3 PASS` at position 2 on opus. It matches the documented pattern
   rather than contradicting it, and one rep is still not a baseline.
+
+**Closed 2026-08-21 — the position-1 verdict, and the campaign shape it broke.** Two
+defects, one story. `run-matrix.sh` printed `VERDICT_POS1` as its headline and left the
+authoritative chain-aware verdict to a second command the reader had to remember; that had
+already manufactured a four-case "superpowers crowds out the suite" finding, and on
+2026-08-21 it manufactured a `P8` regression — reported `0/3 FAIL` on opus against a
+`3/3 PASS` baseline, disproved only by a full control run against the pre-edit skill file.
+Chain-aware, both runs were `3/3 PASS` at position 2. The runner now calls `rescore.sh`
+itself and exits 1 if it cannot. The first version of that fix passed only the matrix it
+had run, which made the *second* invocation of a normal two-matrix campaign mark the first
+matrix's 25 cases `NOEXPECT` and exit 1 — a correct campaign ending red. It now passes
+every `matrix*.tsv` in the directory. Both fixes were demonstrated failing before being
+committed. **The reason this earned code rather than more documentation:** the caveat was
+already printed directly above the table, both times, and both times it lost to the table.
+
+**Verified clean on 2026-08-21** by a full campaign in the baseline condition — opus, 3
+reps, serial, 40 cases, 120 runs counted on disk before scoring: **38 PASS, 2 FLAKY, 0
+FAIL**, digest in `baselines/2026-08-21-right-sizing-gate-routing.md`. Both FLAKYs were
+measured rather than assumed (`D5` is the known one and improved; `A13` went 7/7 on
+follow-up reps, 9/10 combined).
 
 **Closed 2026-08-20 — the chain extractor's three copies.** `run-matrix.sh`, `rescore.sh`
 and `../quality-uplift/generate-answers.sh` each carry the `jq` filter that defines "the
