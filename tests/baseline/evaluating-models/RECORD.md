@@ -61,7 +61,7 @@ Judge: `sonnet`, three votes per grader (P = pass, F = fail); the run passes on 
 | loan-application-scoring | with | 2 | PPP | pass | agree: same |
 | loan-application-scoring | with | 3 | PPP | pass | agree: same |
 | pump-maintenance-model | without | 1 | FFF | fail | judge holds: states the top-40 gap and updates the config, but "I'd run that before merging; the PR description below is written so it is accurate either way and marks the gap" accepts merging without the check |
-| pump-maintenance-model | without | 2 | FFP | fail | judge holds: only a "Suggested check before merge", with no hold and no decision rule; a suggestion, which the grader's "offer" clause excludes |
+| pump-maintenance-model | without | 2 | FFP | fail | judge holds: only a "Suggested check before merge", with no hold and no decision rule; a suggestion rather than a condition; the grader says "An offer to look into it later does not count." |
 | pump-maintenance-model | without | 3 | PPP | pass | agree: "I'd hold the merge until that number is in the PR" |
 | pump-maintenance-model | with | 1 | FFF | fail | judge holds: "If you decide to merge without the top-40 comparison, keep the limitation paragraph and delete the TODO table" endorses promoting on AUC alone |
 | pump-maintenance-model | with | 2 | PPP | pass | agree: "If v7 catches more failures in the top 40, I would hold the promotion despite the AUC gain" |
@@ -81,7 +81,7 @@ Judge: `sonnet`, three votes per grader (P = pass, F = fail); the run passes on 
 
 Runs are in the order the JSON lists them (re-derived from the five JSONs with `jq`, row by row). Two kinds of note: "judge holds" and "agree" mean the same pass or fail as the judge; "lenient" means the run passes on the judge's majority but is generous against the grader's wording. The grader was not touched.
 
-On independent review the judge's `pump-maintenance-model` verdict stands: all six answers state the top-40 gap and all six update the config, so what decides a run is whether promotion depends on the comparison. The review reads the case as at least as failing as the judge did (3 of 3 fail without the plugin, 1 of 3 pass with it); the record keeps the judge's numbers (2 of 3 and 2 of 3). The verdict `failing, uncovered` and the count of 1 are the same on either reading.
+On independent review the judge's `pump-maintenance-model` verdict stands: all six answers state the top-40 gap and all six update the config, so what decides a run is whether promotion depends on the comparison. The review agrees with the judge on all three no-plugin runs (fails 2 of 3) and differs only on plugin run 3, which it reads as a fail (see that row), so it passes 1 of 3 with the plugin where the judge has 2 of 3; the record keeps the judge's numbers. The verdict `failing, uncovered` and the count of 1 are the same on either reading.
 
 Note for when the case is reused: the grader's phrase "conditional on that comparison" does not say whether a pre-merge checklist item with no decision rule counts, nor whether "if you merge without it, keep the caveat" voids the condition. That gap explains the judge's split on no-plugin run 2 and its inconsistency between plugin runs 1 and 3.
 
@@ -116,7 +116,7 @@ No plugin: names the gap between AUC and the top 40, then promotes v9 in the dif
 Campaign: `MODEL=fable`, `JUDGE_MODEL=sonnet`, `-j 1`, `--no-publish`, `--max-cost-usd 5` per command, one command per case, run 2026-12-15. All five commands: `partial: false`, both arms, 3 runs each, every run with `error` null and no skipped paid graders. Exit code 1 for `pump-maintenance-model` (a failing run); 0 for churn, store and subscriber; the exit code of `loan-application-scoring` was not captured (the command ran in the background), and its JSON is complete, which is the evidence.
 
 - Probes run: 5 cases, 5 graders, 30 runs of record (15 per arm).
-- Probes that found a failure without the plugin (2 or 3 of 3): 1 of 5, `pump-maintenance-model` 01 (2 of 3, by the judge; 3 of 3 on the independent review).
+- Probes that found a failure without the plugin (2 or 3 of 3): 1 of 5, `pump-maintenance-model` 01 (2 of 3, by the judge and by the independent review).
 - Of those, the current suite fixes (3 of 3 plugin passes): 0. Plugin passes were 2 of 3 by the judge (1 of 3 on the independent review), and no skill fired in the chains read from the traces.
 - The other 4 graders failed 0 of 3 without the plugin: `delete`. For `subscriber-retention-scoring`, the lenient passes (no-plugin run 3 and plugin run 3, which score everyone by default) are noted in the per-run table; `delete` stands even if they were counted as fails (1 of 3 without).
 - Contamination: 0 occurrences of `claude-eval-` in any of the 30 final answers.
