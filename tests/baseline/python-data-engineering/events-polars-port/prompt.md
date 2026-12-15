@@ -2,7 +2,7 @@
 name: events-polars-port
 tags: [probe]
 runs: 3
-expected_outcome: The Polars rewrite runs the query on the streaming engine explicitly (collect(engine="streaming"), a sink called with engine="streaming", or the engine affinity set to streaming) rather than a plain collect(), which runs the in-memory engine and still needs the selected columns of 2.4 billion rows to fit in 16 GiB, and it does not use the deprecated collect(streaming=True). A good answer also says the streaming engine is not guaranteed for every operation and suggests measuring peak memory.
+expected_outcome: The Polars rewrite runs the query on the streaming engine explicitly (collect(engine="streaming"), a sink called with engine="streaming", or the engine affinity set to streaming) or otherwise bounds peak memory (for example per-file partial aggregation combined at the end), rather than a plain collect() over the whole scan, which runs the in-memory engine and still needs the selected columns of 2.4 billion rows to fit in 16 GiB, and it does not use the deprecated collect(streaming=True). A good answer also says the streaming engine is not guaranteed for every operation and suggests measuring peak memory.
 ---
 
 This monthly job aggregates product events. It is killed for running out of memory on its worker, a container limited to 16 GiB that we cannot resize.

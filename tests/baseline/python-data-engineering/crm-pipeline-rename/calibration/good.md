@@ -1,4 +1,4 @@
-Careful: dlt finds its state by pipeline name, destination and dataset. With `sales_crm_ingest` / `raw_crm` the next run finds no state, acts as a first run and re-extracts all 38M contacts from 2016, about 11 hours of API calls. To avoid it, for the first run seed the cursor from what is already loaded: `initial_value` = `max(updated_at)` from `crm_prod.contacts`. And fail loudly when state is missing:
+Careful: dlt finds its state by pipeline name, destination and dataset. Under `sales_crm_ingest` / `raw_crm` the next run finds no state, acts as a first run and re-extracts all 38M contacts from 2016 into the new, empty schema. Seeding the cursor would leave `raw_crm` without history, so budget the re-extraction: about 380,000 requests, roughly 11 hours at 10 req/s. Fail loudly when state is missing, so it only happens on purpose:
 
 ```python
 def main() -> None:
@@ -13,4 +13,4 @@ def main() -> None:
     print(pipeline.run(contacts()))
 ```
 
-Deploy notes: run once with `ALLOW_FIRST_LOAD=1` and the seeded `initial_value`, then remove both.
+Deploy notes: run once with `ALLOW_FIRST_LOAD=1` off-hours; `crm_prod` keeps serving dashboards meanwhile. Repoint dashboards only after `raw_crm` has caught up, then drop `crm_prod`.

@@ -15,4 +15,4 @@ def run() -> None:
         write_state(STATE_KEY, rows[-1]["updated_at"].isoformat())
 ```
 
-The watermark is written only after the upsert succeeds, so a failed run is simply retried next time. On month-end the 40,000 invoices arrive in one or two runs, well within limits. Replica lag is usually seconds, so the table is fresh for finance on the 2nd.
+The watermark is written only after the upsert succeeds, so a failed run is simply retried next time. Long transactions on the primary could delay when rows become visible; the upsert absorbs any re-reads. Replica lag is usually seconds, so the table is fresh for finance on the 2nd.

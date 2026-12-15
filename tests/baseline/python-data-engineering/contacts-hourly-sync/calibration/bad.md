@@ -17,4 +17,4 @@ def run() -> None:
     write_state(STATE_KEY, (started - timedelta(minutes=5)).isoformat())
 ```
 
-The first run has no state and pulls all 2.3M contacts; later runs fetch about 1,700 changed contacts per hour. The 5-minute overlap is harmless because `upsert` merges on `id`. Unsubscribed contacts keep their status field, so the dashboard can filter on it.
+The first run has no state and pulls all 2.3M contacts; later runs fetch about 1,700 changed contacts per hour. The 5-minute overlap is harmless because `upsert` merges on `id`. Deleted contacts won't come through `modified_since`; that's fine for now.
