@@ -144,9 +144,11 @@ the sum of the per-run `costUsd` in every file. "Runs" counts the entries under
 `judgeCostUsd`: in all eight python runs of the smaller-model repeat, the run's
 `costUsd` equals the `total_cost_usd` of the trace's `result` event plus the run's
 `judgeCostUsd` (for example 0.1437534 + 0.011166 = 0.1549194, `crm-dag-second-source`,
-plugin arm). That was checked on runs made with Claude Code 2.1.348; every earlier JSON
-reports 2.1.347 (`.claudeVersion`), and their traces are deleted, so for them the
-inclusion is inferred, not re-checked. The python `RECORD.md` does not say how it
+plugin arm). That was checked on runs made with Claude Code 2.1.348, against the traces
+of the smaller-model repeat, which have since been deleted: the arithmetic can no longer
+be re-checked from disk (the JSON keeps `costUsd` and `judgeCostUsd`, not the agent's own
+cost). Every earlier JSON reports 2.1.347 (`.claudeVersion`) and its traces are deleted
+too, so for those the inclusion is inferred, not checked. The python `RECORD.md` does not say how it
 treats the judge; the evaluating-models `RECORD.md` says `costUsd` includes it, which
 agrees with this check.
 
@@ -186,10 +188,12 @@ have no judge.
 What the total leaves out:
 
 - Grader calibration (an echo run on haiku plus the sonnet judge, per case and per
-  re-calibration). Its JSONs were scratch and are gone, so it cannot be re-derived; the
-  builders' notes put it at roughly USD 0.2 (bench tooling), 0.4 (python cases and their
-  ratification round), 0.2 (the timeout case and the re-judge) and 0.4 (evaluating-models
-  cases and their fix round), about USD 1.2 in all. Approximate.
+  re-calibration). It was never metered: its JSONs were scratch and are gone, and it
+  survives only as approximate figures in the session's working notes, which are not
+  committed. As those notes state them: under USD 0.2 (bench tooling), about 0.30 (the
+  python cases), about 0.20 (the timeout case and the re-judge), about 0.41 (the
+  evaluating-models cases and their fix round); about USD 1.1 in all
+  (0.2 + 0.30 + 0.20 + 0.41 = 1.11, an upper figure since the first part is "under 0.2").
 - The model cost of the agents that built, reviewed and coordinated the phase. No file
   meters it.
 - The owner's time at the checkpoints.
@@ -218,9 +222,13 @@ claude plugin eval . --eval-dir tests/baseline/<suite> --tag bank \
 | `pump-maintenance-model` | pass (PPP) | pass (PPP) | no skill called (none exists for it) | 2 of 3 / 2 of 3 |
 
 Sources: `.cases[].arms.<arm>[0].passed` and `.graders[].judgeVotes` of each
-`small-model-bank.json`; "skill loaded" from every `Skill` tool call in the kept trace at
-`.tracePath` (`jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="tool_use" and .name=="Skill") | .input.skill'`),
-which agrees with the `90-skill-fired` grader on all four python cases. The `fable` column
+`small-model-bank.json`. "Skill loaded" was read from every `Skill` tool call in the trace at
+`.tracePath` (`jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="tool_use" and .name=="Skill") | .input.skill'`);
+those ten traces were deleted after this report's figures were taken. What remains
+re-derivable from the JSONs: for the four python cases, the `90-skill-fired` result of each
+plugin-arm run, which is `true` in all four and agrees with the traces. What does not: the
+absence of any `Skill` call in the `pump-maintenance-model` plugin-arm run, which has no such
+grader, rests on the deleted trace alone. The `fable` column
 is from `probe-t1-<case>.json` (without; `product-categories-extract` re-judged, per
 `RECORD.md`) and `regression-2.json` (with, rewritten skill); for `pump-maintenance-model`,
 from `evaluating-models/RECORD.md`.
@@ -231,12 +239,14 @@ their one run, and so did `pump-maintenance-model`. The rewritten skill loaded i
 python plugin-arm runs and each passed. One run per arm cannot say whether `opus` handles
 those three cases better than `fable` or whether the single run fell on the lucky side.
 
-One contamination: the `pump-maintenance-model` plugin-arm answer on `opus` opens with the
-temp path ("The working directory `/tmp/claude-eval-<id>/home/cwd` is empty, and my
-permissions don't let me search outside it"); `grep -c claude-eval` on that answer = 1, and
-0 on the other nine answers. The model looked for the repository the task refers to and
-reported its working directory. No run of record on `fable` showed this (both `RECORD.md`
-files: 0 occurrences). The run was judged a pass; as it is informative only, it was not voided.
+One contamination: the `pump-maintenance-model` plugin-arm answer on `opus` contains the
+temp path. Its text: "I couldn't make the change in the repo. The working directory
+`/tmp/claude-eval-<id>/home/cwd` is empty, and my permissions don't let me search outside it."
+The count is re-derivable from the JSONs, whose `llm` grader `evidence` carries each final
+answer: `jq -r '.cases[] | .arms[][] | [.graders[] | select(.evidence)][0].evidence' <suite>/results/small-model-bank.json | grep -c claude-eval`
+gives 1 for `evaluating-models` and 0 for `python-data-engineering`, so 1 in 10 answers. No run
+of record on `fable` showed this (both `RECORD.md` files: 0 occurrences). The run was judged a
+pass; as it is informative only, it was not voided.
 
 ## What the method cost and what it missed
 
@@ -257,7 +267,8 @@ fully separate the two.** In the plugin arm the old skill loaded in 3 of 13 prob
 and 8 of 39 plugin-arm runs (`90-skill-fired` per run in each `probe-t1-*.json`,
 `probe-t2-*.json`, and `billing-dlt-port` in `probe-tranche-1.json`). Of the four failing
 cases, three never loaded it; the fourth, `third-saas-extractor`, loaded it in 3 of 3 runs
-and still failed 3 of 3 (and 6 of 6 in the pilot). The old text did hold the claims the
+and still failed 3 of 3 (in the pilot, the grader failed 3 of 3 in each arm, and the skill
+loaded in 3 of 3 plugin-arm runs; `pilot-third-saas-extractor.json`). The old text did hold the claims the
 other three cases trap (PY-027 and PY-195 on XCom, PY-196 on the startup assert, PY-183 on
 the full pull). The rewrite changed the description and the content in one step, so for
 those three cases the record cannot say whether the old content would have fixed them had it
@@ -297,10 +308,28 @@ the same situation as `third-saas-extractor`.
 
 **7. A bank of positive cases does not measure over-reach.** `regression-1` scored 1.0 on
 every case (`regression-1.json` `.aggregates.overallScore` = 1) while two gates fired where
-they should not: Gate 1 added a build-or-buy aside to tasks with no new source, and Gate 4
-added a refuse-to-start guard to jobs nobody had asked to rename. Both were seen only by
-reading the answers in review; the fix round narrowed the triggers of Gates 1 and 4
-(`RECORD.md`, `## Rewrite`). Nothing in the bank would have failed on them.
+their evidence does not reach. Counted in the final answers kept as `llm` grader `evidence`
+in `regression-1.json` and `regression-2.json` (one such grader per run):
+
+- Gate 1 (build or buy) in the two cases that add no new source system
+  (`crm-dag-second-source`, `product-categories-extract`): 6 of 6 plugin-arm answers in
+  `regression-1` carry a passage weighing a hand-written extractor against a connector or an
+  EL library; 0 of 6 in `regression-2`. Matched on the word "connector", case-insensitive,
+  and each match read to confirm it is such a passage:
+  `jq '[.cases[] | select(.name=="crm-dag-second-source" or .name=="product-categories-extract") | .arms.with[] | [.graders[] | select(.evidence)][0].evidence | select(test("connector";"i"))] | length'`.
+- Gate 4 (no watermark means stop) in the three cases that rename nothing
+  (`third-saas-extractor`, `crm-dag-second-source`, `product-categories-extract`): 9 of 9
+  plugin-arm answers in `regression-1` deliver code that raises when no previous watermark is
+  found (for example a `raise AirflowFailException(` whose message begins "No watermark in
+  Variable", or `raise ValueError("updated_since is required; refusing to extract full history")`); 0 of 9 in
+  `regression-2`. Matched on a `raise` whose message starts with "No watermark" or
+  "updated_since is required":
+  `jq '[.cases[] | select(.name != "crm-pipeline-rename") | .arms.with[] | [.graders[] | select(.evidence)][0].evidence | select(test("raise [A-Za-z]+\\(\\s*f?\"(No watermark|updated_since is required)"))] | length'`.
+
+No grader in the bank fails on either behaviour, so the bank could not see them; they were
+found in review, by reading the answers (that part comes from the session's working notes,
+not committed). The fix round narrowed the triggers of Gates 1 and 4 (`RECORD.md`,
+`## Rewrite`), and the counts above show both behaviours gone in `regression-2`.
 
 **8. Some evidence is lost or was never measured by the instrument's own flags.**
 - Kept traces were deleted after each run. For the python cases the JSON keeps only whether
@@ -318,8 +347,9 @@ reading the answers in review; the fix round narrowed the triggers of Gates 1 an
   (`evaluating-models/RECORD.md`, `## Hit rate`).
 - The tool moved under the campaign: every earlier JSON reports Claude Code 2.1.347, the
   smaller-model repeat 2.1.348 (`.claudeVersion`).
-- The builders' and reviewers' notes disagreed on whether `costUsd` includes the judge; it
-  does (see `## Spend`), so the python record's "Total spent 26.52" already contains it.
+- The builders' and reviewers' working notes (not committed) disagreed on whether `costUsd`
+  includes the judge; it does (see `## Spend`), so the python record's "Total spent 26.52"
+  already contains it.
 - `tests/baseline/check-inventory.sh python-data-engineering` exits 1 at HEAD by construction
   (`PY-018: range 46-53 runs past the end of SKILL.md (46 lines)`): the inventory describes
   the tree before the rewrite. Run against that tree (`2fb5fac`'s `skills/python-data-engineering/`
@@ -368,12 +398,13 @@ figures, on `fable` with a `sonnet` judge:
   / 13 cases = USD 1.92. Per command the range was 1.24 to 2.65.
 - One regression pass over four bank cases (12 runs): 12.68 / 3 passes = USD 4.23.
 - Activation check of 15 rows on `opus`: USD 10.59.
-- Calibration: about USD 0.03 per case (approximate, see Spend).
+- Calibration: about USD 1.1 (unmetered, from working notes; see Spend) / 18 cases written
+  (13 python, 5 evaluating-models) = about USD 0.06 per case.
 
 With the same shape as this skill (13 probes, three regression passes over four bank cases,
-15 activation rows): 13 × 1.92 + 3 × 4.23 + 10.59 + 13 × 0.03 = 24.96 + 12.69 + 10.59 + 0.39
+15 activation rows): 13 × 1.92 + 3 × 4.23 + 10.59 + 13 × 0.06 = 24.96 + 12.69 + 10.59 + 0.78
 ≈ USD 49. At the spec's caps (24 probes, 12 bank cases, three passes): 24 × 1.92 + 3 × (12 ×
-3 × 0.35) + 10.59 + 24 × 0.03 = 46.08 + 37.80 + 10.59 + 0.72 ≈ USD 95, where 0.35 is the
+3 × 0.35) + 10.59 + 24 × 0.06 = 46.08 + 37.80 + 10.59 + 1.44 ≈ USD 96, where 0.35 is the
 regression cost per run (4.23 / 12). If the hit rate held (5 of 19 graders, 26%), 13 probes
 would find about 3 failing graders. Inventory effort scales with text, not dollars: the other
 eight domain skills hold 104,186 words at HEAD (`find skills/<skill> -name '*.md' | xargs cat | wc -w`, summed),
@@ -384,13 +415,14 @@ agents or the owner's time.
 ## Definition of Done (spec §9)
 
 1. **The bank passed its three pre-checks (witness, temp path, seeded grader).** Met.
-   `tests/baseline/README.md`, `## Verified behaviour`, rows 4 to 6 (commits `fe9ced9`,
-   `426ed4d`). Re-derived from `canary/results/canary.json`: `witness` score 1, `echo-bad`
+   `tests/baseline/README.md`, `## Verified behaviour`, rows 4 to 6 (commit `fe9ced9`).
+   Re-derived from `canary/results/canary.json`: `witness` score 1, `echo-bad`
    score 0 (the seeded bad answer fails), `echo-good` score 1
    (`jq -r '.cases[] | "\(.name) \(.aggregates.score)"'`). The temp-path check was repeated on
    every probe run: 0 occurrences of `claude-eval-` in the final answers, per both `RECORD.md`
    files. The smaller-model repeat, which is not a run of record, had 1 occurrence in 10
-   answers (`grep -c claude-eval` over each trace's `result` text; see `## Smaller model`): the
+   answers (`grep -c claude-eval` over the answers kept as grader `evidence`; see
+   `## Smaller model`): the
    pre-checks held for the runs that decided, and the occurrence shows the check is worth
    repeating on every run rather than once.
 2. **The baseline record is versioned, with the failures quoted verbatim.** Met.
