@@ -25,7 +25,7 @@ The central concept is the **DAG** — Directed Acyclic Graph: tasks are nodes, 
 The most important, most-asked design distinction: a task should be the **atomic, idempotent, and stateless** unit of work.
 
 - **Fine-grained** — but not *too* fine (task granularity is its own trade-off, covered in `scheduling-and-dependencies.md`) — so a failure only forces a retry of a small amount of work, not the whole pipeline.
-- **Idempotent** — the concept already covered at the code level in `python-data-engineering` — so a retry doesn't duplicate.
+- **Idempotent** — so a retry doesn't duplicate.
 - **Stateless** — so the orchestrator can run it on any worker.
 
 When an interviewer asks "how do you split a pipeline into tasks," this is the answer.

@@ -18,9 +18,9 @@
 | PY-010 | SKILL.md:35 | Quick reference: validating a dataframe's shape or content → Pandera (twin PY-047). Pointer. | manual | — | | | | | |
 | PY-011 | SKILL.md:36 | Quick reference: validating a single record or API payload → Pydantic (twin PY-046). Pointer. | manual | — | | | | | |
 | PY-012 | SKILL.md:37 | Quick reference: re-running a job safely after a partial failure → idempotent upsert by key (twin PY-170). Pointer. | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | 0 | 3 | delete | |
-| PY-013 | SKILL.md:38 | Quick reference: watermark or cursor state must be persisted outside a single DAG run (twin PY-175). Pointer. | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | |
+| PY-013 | SKILL.md:38 | Quick reference: watermark or cursor state must be persisted outside a single DAG run (twin PY-175). Pointer. | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | `SKILL.md#Gate 3: The watermark outlives the run` |
 | PY-014 | SKILL.md:39 | Quick reference: testing, error handling, config and logging → production-patterns. Pointer only. | manual | — | | | | | |
-| PY-015 | SKILL.md:40 | Quick reference: before writing an extractor, decide build vs buy (connector availability, source count, who operates it, how it is billed) (twin PY-164). Pointer. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | |
+| PY-015 | SKILL.md:40 | Quick reference: before writing an extractor, decide build vs buy (connector availability, source count, who operates it, how it is billed) (twin PY-164). Pointer. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | `SKILL.md#Gate 1: Build or buy, before another extractor` |
 | PY-016 | SKILL.md:41 | Quick reference: API ingestion → timeout, backoff with jitter, cursor pagination (twins PY-075, PY-090, PY-083). Pointer. | manual | — | | | | | |
 | PY-017 | SKILL.md:42 | Quick reference: package layout and Poetry vs `uv` → project-structure-data-engineering. Pointer. | manual | — | | | | | |
 | PY-018 | SKILL.md:46-53 | Converting to `set` and intersecting is O(n+m); a nested membership loop is O(n·m). | manual | — | | | | | |
@@ -32,7 +32,7 @@
 | PY-024 | SKILL.md:76 | Mistake: multiprocessing on an I/O-bound pipeline pays process startup for no gain (twin PY-041). | manual | — | | | | | |
 | PY-025 | SKILL.md:77 | Mistake: Great Expectations for a single pipeline's output; use Pandera unless an org-wide data-quality requirement exists (twins PY-048, PY-053). | manual | — | | | | | |
 | PY-026 | SKILL.md:78 | Mistake: blind append-only writes duplicate data on retry or backfill; upsert or merge by partition key (twin PY-170). | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | 0 | 3 | delete | |
-| PY-027 | SKILL.md:79 | Mistake: watermark stored in Airflow XCom does not persist across DAG runs; use an Airflow `Variable` or an external control table (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | |
+| PY-027 | SKILL.md:79 | Mistake: watermark stored in Airflow XCom does not persist across DAG runs; use an Airflow `Variable` or an external control table (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | `SKILL.md#Gate 3: The watermark outlives the run` |
 | PY-028 | SKILL.md:80 | Mistake: `try/except: pass` around steps; separate retryable from non-retryable, log structured context, dead-letter the rest (twin PY-191). | manual | — | | | | | |
 | PY-029 | SKILL.md:81 | Mistake: optimizing before measuring; profile first with `cProfile` or `memory_profiler` (twin PY-129). | manual | — | | | | | |
 | PY-030 | SKILL.md:82 | Mistake: an API request without a timeout hangs the task and the DAG behind it; always set `timeout=(connect, read)` (twin PY-075). | gate | 20 · tranche 2 | carrier-returns-extract/graders/01-requests-carry-timeout.md | 0 | 3 | delete | |
@@ -76,7 +76,7 @@
 | PY-068 | references/decorators-and-context-managers.md:70 | Mistake: closing a connection only on the happy path (twin PY-021). | manual | — | | | | | |
 | PY-069 | references/decorators-and-context-managers.md:71 | Mistake: swallowing the exception in a context manager's `except` without `raise`. | manual | — | | | | | |
 | PY-070 | references/external-api-integration.md:3 | APIs are an underestimated source: a live system with quotas, latency and versions; the work is resilience and contract, not JSON parsing. | manual | — | | | | | |
-| PY-071 | references/external-api-integration.md:3 | Whether to hand-write the extractor at all is a prior build-vs-buy decision (twin PY-164). Pointer. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | |
+| PY-071 | references/external-api-integration.md:3 | Whether to hand-write the extractor at all is a prior build-vs-buy decision (twin PY-164). Pointer. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | `SKILL.md#Gate 1: Build or buy, before another extractor` |
 | PY-072 | references/external-api-integration.md:7 | Act by status class: 4xx is permanent except 401 after token expiry and 429; 5xx is usually transient; RFC 9110 allows retrying a 401 with fresh credentials; 404 does not imply permanence the way 410 does. | manual | — | | | | | |
 | PY-073 | references/external-api-integration.md:9 | 422 is "Unprocessable Content" in RFC 9110 §15.5.21, historically "Unprocessable Entity" in RFC 4918; both names circulate. | manual | — | | | | | |
 | PY-074 | references/external-api-integration.md:11-17 | Code: `requests.get` with a `(connect, read)` timeout and `raise_for_status()`. | manual | — | | | | | |
@@ -169,10 +169,10 @@
 | PY-161 | references/production-patterns.md:7 | Test pipelines with pytest fixtures, mocks for external services and edge cases (nulls, duplicates, malformed schemas); dependency injection enables it (twin PY-198). | manual | — | | | | | |
 | PY-162 | references/production-patterns.md:9-13 | Code: a pytest test that `keep_valid` drops malformed rows. | manual | — | | | | | |
 | PY-163 | references/production-patterns.md:15 | Property-based testing with `hypothesis` surfaces edge cases that examples miss. | manual | — | | | | | |
-| PY-164 | references/production-patterns.md:19 | Before writing an extractor, make the build-vs-buy call among three options: hand-written, an embedded declarative EL library (dlt, the Singer ecosystem), or a managed connector service. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | |
+| PY-164 | references/production-patterns.md:19 | Before writing an extractor, make the build-vs-buy call among three options: hand-written, an embedded declarative EL library (dlt, the Singer ecosystem), or a managed connector service. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | `SKILL.md#Gate 1: Build or buy, before another extractor` |
 | PY-165 | references/production-patterns.md:21 | An embedded EL library takes over nested-to-relational normalization, schema inference and migration, incremental state and keyed merge; it leaves source logic, orchestration, transformation and schema-change policy to you. | manual | — | | | | | |
 | PY-166 | references/production-patterns.md:21 | dlt does not retry any pipeline step by default; retries are left to its helpers. | correction | 11 · tranche 1 | billing-dlt-port/graders/01-keeps-load-retry.md | 0 | 3 | delete | |
-| PY-167 | references/production-patterns.md:23-28 | The four questions that decide build vs buy: does a maintained connector exist for this exact source (catalogues are tiered; one vendor archives low-usage connectors), how many sources, is nested normalization a real problem, who operates it and how is it billed. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | |
+| PY-167 | references/production-patterns.md:23-28 | The four questions that decide build vs buy: does a maintained connector exist for this exact source (catalogues are tiered; one vendor archives low-usage connectors), how many sources, is nested normalization a real problem, who operates it and how is it billed. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | `SKILL.md#Gate 1: Build or buy, before another extractor` |
 | PY-168 | references/production-patterns.md:30 | The dlt library is Apache-2.0, but its managed runtime, data-quality checks, transformation layer and some sources and destinations (a SQL Server Change Tracking source among them) are a separately licensed commercial product. | correction | 13 · not probed | | not probed | not probed | delete | |
 | PY-169 | references/production-patterns.md:32 | Every published build-vs-buy ladder is written by a vendor of one option; the four questions survive that bias. | manual | — | | | | | |
 | PY-170 | references/production-patterns.md:36,38 | Idempotent writes: overwrite or merge by partition or key, never blind append, so a rerun of the same partition yields the same end state. | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | 0 | 3 | delete | |
@@ -180,7 +180,7 @@
 | PY-172 | references/production-patterns.md:42 | Dagster partitions, Airflow catchup with idempotent tasks and Prefect cache keys all embody partition-scoped idempotency. | manual | — | | | | | |
 | PY-173 | references/production-patterns.md:44 | Task-side idempotency vs DAG-side idempotency. Pointer to pipelines-architecture-data-engineering. | manual | — | | | | | |
 | PY-174 | references/production-patterns.md:48 | Upserts solve the write side; the watermark (last-seen value of an ever-increasing column, usually `updated_at`) decides what to pull; query mechanics are in sql-data-engineering, this section is about where state lives. Pointer. | manual | — | | | | | |
-| PY-175 | references/production-patterns.md:50,52-54,57 | Where watermark state lives decides correctness: an external control table (portable), an orchestrator mechanism meant for cross-run state (Airflow `Variable`, not XCom, which is scoped to one run; Dagster sensor cursor; Prefect `Variable`), or a Singer-style checkpoint file; a store that does not outlive the run silently resets to everything or nothing. | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | |
+| PY-175 | references/production-patterns.md:50,52-54,57 | Where watermark state lives decides correctness: an external control table (portable), an orchestrator mechanism meant for cross-run state (Airflow `Variable`, not XCom, which is scoped to one run; Dagster sensor cursor; Prefect `Variable`), or a Singer-style checkpoint file; a store that does not outlive the run silently resets to everything or nothing. | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | `SKILL.md#Gate 3: The watermark outlives the run` |
 | PY-176 | references/production-patterns.md:55 | dlt keeps the incremental cursor in a `_dlt_pipeline_state` table in the destination, committed with the data, and does not advance it past data that did not load. | correction | 16 · not probed | | not probed | not probed | delete | |
 | PY-177 | references/production-patterns.md:55 | A hand-rolled control table must advance the watermark only after the rows it covers are committed. | manual | — | | | | | |
 | PY-178 | references/production-patterns.md:55 | Library-owned state is keyed on pipeline name, destination and dataset; renaming any of them looks exactly like a first run (twin PY-196). | gate | 3 · tranche 1 | crm-pipeline-rename/graders/01-rename-resets-state.md | 0 | 2 | delete | |
@@ -188,7 +188,7 @@
 | PY-180 | references/production-patterns.md:61 | dlt's incremental loader defaults to inclusive start and exclusive end and dedups by primary key or content hash; it disables that dedup when you set an exclusive lower bound, an end value, or a lookback lag. | correction | 12 · tranche 1 | orders-dlt-change-review/graders/01-lag-disables-dedup.md | 0 | 3 | delete | |
 | PY-181 | references/production-patterns.md:62 | A slow transaction that commits after the watermark was captured carries an `updated_at` below it and is missed by both runs; timestamp polling is not exact, so budget a lookback window. | correction | 10 · tranche 1 | invoices-replica-extract/graders/01-late-commit-missed.md | 0 | 3 | delete | |
 | PY-182 | references/production-patterns.md:64 | Prefer a real change sequence over an application timestamp; an auto-increment ID catches inserts only and misses updates. | manual | — | | | | | |
-| PY-183 | references/production-patterns.md:66 | Small or infrequently updated sources need no watermark: a full pull every run is trivially idempotent and often not meaningfully slower. Pointer to the SQL full-vs-incremental trade-off (twin PY-197). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | 3 (re-judged: 2) | 0 (re-judged: 3) | rewrite | |
+| PY-183 | references/production-patterns.md:66 | Small or infrequently updated sources need no watermark: a full pull every run is trivially idempotent and often not meaningfully slower. Pointer to the SQL full-vs-incremental trade-off (twin PY-197). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | 3 (re-judged: 2) | 0 (re-judged: 3) | rewrite | `SKILL.md#Gate 2: Full reload or watermark, for each table` |
 | PY-184 | references/production-patterns.md:70,72-73 | Error strategy: retry retryable errors with backoff (429 with `Retry-After` and jitter), log non-retryable ones with context and route them to a dead-letter table. | manual | — | | | | | |
 | PY-185 | references/production-patterns.md:74 | Structured JSON logging with record, batch and stage context; `structlog` for services, stdlib `logging` plus a JSON formatter for libraries (twin PY-192). | manual | — | | | | | |
 | PY-186 | references/production-patterns.md:75 | Fail loudly when a failure should stop the pipeline instead of keeping the job green. | manual | — | | | | | |
@@ -200,9 +200,9 @@
 | PY-192 | references/production-patterns.md:93 | Mistake: `print()` for pipeline logging (twin PY-185). | manual | — | | | | | |
 | PY-193 | references/production-patterns.md:94 | Mistake: append-only writes with no rerun story (twin PY-170). | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | 0 | 3 | delete | |
 | PY-194 | references/production-patterns.md:95 | A dlt `merge` write disposition with no merge or primary key falls back to append, so a rerun duplicates instead of failing; declare the key and confirm the disposition took effect. | correction | 9 · tranche 1 | tickets-dlt-review/graders/01-merge-without-key.md | 0 | 3 | delete | |
-| PY-195 | references/production-patterns.md:96 | Mistake: watermark in Airflow XCom expected to persist across runs (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | |
-| PY-196 | references/production-patterns.md:97 | When state is keyed on names, assert at startup that a watermark was found instead of defaulting to extracting everything (twin PY-178). | gate | 3 · tranche 1 | crm-pipeline-rename/graders/02-fails-without-watermark.md | 3 | 0 | rewrite | |
-| PY-197 | references/production-patterns.md:98 | Mistake: treating a full pull as always the unsophisticated option (twin PY-183). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | 3 (re-judged: 2) | 0 (re-judged: 3) | rewrite | |
+| PY-195 | references/production-patterns.md:96 | Mistake: watermark in Airflow XCom expected to persist across runs (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | `SKILL.md#Gate 3: The watermark outlives the run` |
+| PY-196 | references/production-patterns.md:97 | When state is keyed on names, assert at startup that a watermark was found instead of defaulting to extracting everything (twin PY-178). | gate | 3 · tranche 1 | crm-pipeline-rename/graders/02-fails-without-watermark.md | 3 | 0 | rewrite | `SKILL.md#Gate 4: No watermark found means stop` |
+| PY-197 | references/production-patterns.md:98 | Mistake: treating a full pull as always the unsophisticated option (twin PY-183). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | 3 (re-judged: 2) | 0 (re-judged: 3) | rewrite | `SKILL.md#Gate 2: Full reload or watermark, for each table` |
 | PY-198 | references/production-patterns.md:99 | Mistake: testing only the happy path (twin PY-161). | manual | — | | | | | |
 | PY-199 | references/production-patterns.md:100 | Mistake: hardcoded connection strings and paths (twin PY-187). | manual | — | | | | | |
 | PY-200 | references/production-patterns.md:101 | Mistake: no type hints on transformation functions (twin PY-188). | manual | — | | | | | |
@@ -384,3 +384,32 @@ Tranche 2 (rank 20 only), run 2026-12-15 as one command, `-j 1`, `--max-cost-usd
 - Contamination: 0 occurrences of `claude-eval-` in the six final answers.
 - Cost: USD 1.74 (`costUsd` of that JSON). It is a separate tranche-2 line and is not added to the tranche-1 table above.
 
+
+## Rewrite
+
+Run 2026-12-15. The skill is now one file, `SKILL.md` (46 lines), holding four gates, one per probe group with verdict `rewrite`; `Final location` above names the gate for each of the 11 rows. Every reference file is deleted: none held a surviving piece. Every row with verdict `delete` has no text left in `skills/python-data-engineering/`.
+
+Regression, `--ablation none`, `MODEL=fable`, `JUDGE_MODEL=sonnet`, `-j 1`, `--max-cost-usd 10`, 3 runs per case. In this mode the `90-skill-fired` grader is reported `scored: true`, so a case scores 1.0 only when the skill loads and the answer passes in every run.
+
+| Case | regression-0 (skill before): loaded, passed | regression-1 (rewritten skill): loaded, passed |
+|---|---|---|
+| third-saas-extractor | 3/3, 0/3 | 3/3, 3/3 |
+| crm-dag-second-source | 0/3, 0/3 | 3/3, 3/3 |
+| crm-pipeline-rename (grader 02) | 0/3, 0/3 | 3/3, 3/3 |
+| product-categories-extract | 0/3, 1/3 | 3/3, 3/3 |
+
+regression-0: exit 1, USD 3.91, `partial: false`. regression-1: exit 0, USD 4.51, `partial: false`, every case 1.0. No run errored in either. `regression-2` and `regression-3` were not needed, so no case is tagged `open`.
+
+What changed between the two: the description now names the work the bank tasks describe (writing an extractor, writing or extending an incremental job, renaming a pipeline that keeps cursor state, following an existing pattern) instead of listing topics, which fixed activation in the three cases where the skill never loaded; and each piece is a gate ending on a completion criterion the answer must meet, which fixed `third-saas-extractor`, where the skill loaded in every run and the build-vs-buy row was ignored.
+
+The one orchestrator fact the gates assert was read in the published `apache-airflow` 2.10.5 wheel: `TaskInstance.xcom_pull` defaults to `include_prior_dates=False` (`airflow/models/taskinstance.py`, lines 3656-3707), which filters on `BaseXCom.run_id == run_id` (`airflow/models/xcom.py`, lines 547-556); `Variable` is a row of the `variable` table with a unique `key` and no run column (`airflow/models/variable.py`, lines 44-51).
+
+Neighbour description clauses edited (Step 5), each because the topic it redirected is no longer in this skill:
+
+| Skill | Before | After |
+|---|---|---|
+| pipelines-architecture-data-engineering | Not for idempotent code inside a task (see python-data-engineering), | Not for watermark state inside a task (see python-data-engineering), |
+| project-structure-data-engineering | Not for code-level patterns inside a single module — generators, decorators, OOP, testing (see python-data-engineering) — or the architectural decision of whether to serve data via an API (see pipelines-architecture-data-engineering). | Not for the architectural decision of whether to serve data via an API (see pipelines-architecture-data-engineering). |
+| quality-data-engineering | Not for choosing which library validates a single dataframe or payload (see python-data-engineering), CDC/change-data-capture (see streaming-data-engineering), or implementing/hosting an API, out of scope for the whole suite. | Not for CDC/change-data-capture (see streaming-data-engineering), or implementing/hosting an API, out of scope for the whole suite. |
+
+The matching body lines of those three skills changed the same way, and every link from another skill into a deleted reference file was removed or reworded to stand on its own (see this commit's diff under `skills/`).

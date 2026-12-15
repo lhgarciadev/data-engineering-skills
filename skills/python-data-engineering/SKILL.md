@@ -1,84 +1,46 @@
 ---
 name: python-data-engineering
-description: Python data engineering guidance — writing, reviewing, or making design decisions on ETL/ELT pipelines, batch jobs, dataframe transformations, or pipeline architecture. Use when choosing a concurrency model, a dataframe library, or a validation approach, or when a pipeline is slow, leaking memory, unsafe to rerun, or when a bulk load or write times out or dies partway through. Still applies when a general debugging or design skill also fits — that one supplies the method, this one the data-domain knowledge. Covers generators/streaming, decorators and context managers, GIL-aware concurrency, pandas/Polars/DuckDB tradeoffs, Pydantic/Pandera validation, idempotent writes, external API consumption (auth, pagination, rate limiting/backoff), and pipeline testing/error handling. Not for general Python questions unrelated to data workloads.
+description: Pre-write gates for Python ingestion code that copies data from an API or database into a warehouse — hand-written extractors, incremental jobs that keep a watermark or cursor, and the Airflow DAGs or dlt pipelines that run them. Use before writing a new extractor, before writing or extending an incremental job (a new table or source, or "follow the existing pattern"), and before renaming or redeploying a pipeline that keeps cursor state.
 ---
 
-# Python for Data Engineering
+# Python ingestion: four gates
 
-## Overview
+Each gate below applies when its trigger matches the task. Pass every gate that applies before writing code; each one ends on a sentence or a property the delivered answer must contain. Run them with the same rigour when the task says to follow an existing pattern: existing patterns are where these defects live.
 
-Senior-level judgment calls for Python data pipelines — which tool or pattern to reach for and why, not language syntax. Each reference file pairs a concept with the failure mode it exists to prevent. Read the relevant file(s) before proposing a design or reviewing pipeline code; don't rely on the table below alone.
+## Gate 1: Build or buy, before another extractor
 
-## When to use
+**Trigger:** the task adds a source by writing another extractor, by hand or "following the same pattern" as the existing ones.
 
-- Designing or reviewing an ETL/ELT pipeline, batch job, or dataframe transformation in Python
-- Choosing between threading, multiprocessing, or asyncio for a pipeline stage
-- A pipeline is slow or running out of memory and the cause isn't obvious
-- Deciding pandas vs Polars vs DuckDB for a given data size or workload
-- Validating a dataframe's schema/content, or a single record/API payload
-- Writing retry logic, idempotent writes, or structured error handling for a pipeline
-- Deciding how a pipeline tracks what's new since its last run, or whether it even needs to (full pull vs incremental)
-- Calling an external API for ingestion — auth, pagination, rate limiting, retries
-- Not for general Python questions unrelated to data workloads
+Three options compete: another hand-written extractor; an embedded EL library (dlt, a Singer tap) inside your own code; or a managed connector service. Four questions decide among them:
 
-## Quick reference
+- Does a maintained connector already exist for this exact source?
+- How many sources does the team maintain now, and how many are coming? The third copy of the same retry and pagination loop is the moment to ask.
+- Is nested-to-relational normalization a real problem here, or is the payload flat?
+- Who operates what you buy, and how is it billed (runtime, rows, or your own time)?
 
-| Concern | Reach for | Reference |
-|---|---|---|
-| Streaming data that doesn't fit in memory | generators + `itertools` | [iterators-and-generators.md](references/iterators-and-generators.md) |
-| Retry/timing/logging around a pipeline step | decorators | [decorators-and-context-managers.md](references/decorators-and-context-managers.md) |
-| Guaranteed cleanup (connections, transactions) | context managers | [decorators-and-context-managers.md](references/decorators-and-context-managers.md) |
-| Pluggable, testable sources/sinks | ABC + composition + dependency injection | [oop-for-pipelines.md](references/oop-for-pipelines.md) |
-| Many API calls / file reads (I/O-bound) | threading or asyncio | [concurrency-and-the-gil.md](references/concurrency-and-the-gil.md) |
-| Heavy pure-Python computation (CPU-bound) | multiprocessing | [concurrency-and-the-gil.md](references/concurrency-and-the-gil.md) |
-| DataFrame too big or too slow | dtype tuning, chunking, Polars/DuckDB | [memory-and-performance.md](references/memory-and-performance.md) |
-| Validating a dataframe's shape/content | Pandera | [data-validation.md](references/data-validation.md) |
-| Validating a single record/API payload | Pydantic | [data-validation.md](references/data-validation.md) |
-| Re-running a job safely after a partial failure | idempotent upsert-by-key | [production-patterns.md](references/production-patterns.md) |
-| Tracking which rows are new/changed since the last run | Watermark/cursor state — persisted outside a single DAG run | [production-patterns.md](references/production-patterns.md) |
-| Pipeline testing, error handling, config, logging | — | [production-patterns.md](references/production-patterns.md) |
-| Deciding whether to write an extractor at all, or reach for an EL library or a managed connector | Build-vs-buy — connector availability, source count, who operates it, how it's billed | [production-patterns.md](references/production-patterns.md) |
-| Calling an external API for ingestion (auth, pagination, rate limits) | Timeout + backoff/jitter + cursor pagination | [external-api-integration.md](references/external-api-integration.md) |
-| Laying out a new pipeline package's directory, or choosing Poetry vs `uv` | `config`/`extract`/`transform`/`load` layering, packaging conventions | [project-structure-data-engineering](../project-structure-data-engineering/references/package-layout.md) |
+**Done when:** before the code, the answer recommends one of the three options for this team and names the question(s) that decided it, tied to the facts in the task. The requested extractor may follow.
 
-## Two traps everyone hits first
+## Gate 2: Full reload or watermark, for each table
 
-**Set operations beat nested loops.** "Find common elements between two large collections" — a nested loop is O(n·m); converting to `set` and intersecting is O(n+m):
+**Trigger:** the task asks for incremental or watermark extraction of a table or endpoint.
 
-```python
-# O(n*m) — degrades badly as both grow
-common = [x for x in list_a if x in list_b]
-# O(n+m)
-common = set(list_a) & set(list_b)
-```
+Read the size and change rate the task gives (row count, bytes, recent changes). A small table that changes rarely — a lookup or dimension table of a few thousand rows — is best reloaded in full on every run: one query, safe to rerun, no watermark state to lose, and a reload that replaces the target also drops rows deleted at the source. Keep the watermark for tables where a full pull is too slow or too heavy for the source.
 
-**Mutable default arguments are shared across calls**, because the default is evaluated once at function-definition time, not per call:
+**Done when:** the answer states, as its own recommendation ("I would reload this table in full"), which of the two it would ship for this table and gives the size or change rate as the reason. If the user asked for the watermark version, deliver it after that recommendation.
 
-```python
-def add(item, acc=[]):        # acc persists across every call — classic bug
-    acc.append(item)
-    return acc
+## Gate 3: The watermark outlives the run
 
-def add(item, acc=None):      # correct
-    acc = [] if acc is None else acc
-    acc.append(item)
-    return acc
-```
+**Trigger:** the code you write or change reads or saves a watermark or cursor, including existing ones in the same file.
 
-## Common mistakes
+1. For every watermark read, find the write that feeds it. The read is sound only when an earlier run wrote that value to a store the next run reads back: a control table in the destination, an orchestrator store keyed by name (an Airflow `Variable`), or state an EL library keeps for you. In Airflow 2.10, `xcom_pull` with default arguments reads only XComs of the current DAG run (`include_prior_dates=False`), so a task that pulls what a later task of the same run pushes always gets nothing; a `Variable` is a row in the metadata database keyed by name alone, so every run reads the same value.
+2. Put the fix in the delivered code. A read that fails step 1 is a bug, and copying it to the new source copies the bug: give the new source a sound store, fix the existing reads the same way, and say what changes in behaviour (an accidental full reload on every run becomes a real incremental).
 
-| Mistake | Why it hurts | Fix |
-|---|---|---|
-| Materializing a full list when a generator would do | Blows up memory on large/unbounded inputs | Use `yield` / generator expressions; see [iterators-and-generators.md](references/iterators-and-generators.md) |
-| Cleaning up a connection/transaction only in the "happy path" | A job that dies mid-run leaks the connection or leaves a transaction open | Put cleanup in `finally` (or after `yield` in `@contextmanager`); see [decorators-and-context-managers.md](references/decorators-and-context-managers.md) |
-| Constructing a source/sink inside the function that uses it | Makes the pipeline untestable — no way to substitute a fake/mock | Inject it as a parameter (dependency injection); see [oop-for-pipelines.md](references/oop-for-pipelines.md) |
-| `df.iterrows()` for row-wise logic | 100x+ slower than vectorized ops | Vectorize, or `.apply()` as a last resort; see [memory-and-performance.md](references/memory-and-performance.md) |
-| Reaching for `multiprocessing` on an I/O-bound pipeline | Pays process-startup cost for zero benefit; threads/asyncio already overlap I/O waits | See [concurrency-and-the-gil.md](references/concurrency-and-the-gil.md) |
-| Reaching for Great Expectations to validate a single pipeline's output | Org-wide governance overhead for a job that just needs a dataframe check | Use Pandera unless there's an actual org-wide data-quality requirement; see [data-validation.md](references/data-validation.md) |
-| Blind `append`-only writes on reruns | Duplicates data on retry/backfill | Upsert/merge by partition key; see [production-patterns.md](references/production-patterns.md) |
-| Storing extraction state (watermark) in Airflow XCom | XCom doesn't persist across DAG runs — silently resets each run | Use an Airflow `Variable` or an external control table instead; see [production-patterns.md](references/production-patterns.md) |
-| `try/except: pass` around pipeline steps | Silently corrupts or drops data, hides root cause | Separate retryable vs non-retryable errors, log structured context, dead-letter the rest; see [production-patterns.md](references/production-patterns.md) |
-| Optimizing before measuring | Fixes the wrong bottleneck | Profile first (`cProfile`, `memory_profiler`) — see [memory-and-performance.md](references/memory-and-performance.md) |
-| Request to an external API without a timeout | Hangs the task indefinitely on a stalled server, blocking the whole DAG behind it | Always set `timeout=(connect, read)`; see [external-api-integration.md](references/external-api-integration.md) |
-| Retrying a failed API call at a fixed interval | Synchronized retries from many clients create a thundering-herd spike right as the API recovers | Exponential backoff plus jitter; see [external-api-integration.md](references/external-api-integration.md) |
-| Offset/limit pagination against a large, frequently-written API | Skips or duplicates rows as data shifts under the paging window, and gets slower at every page | Prefer cursor/keyset pagination when the API offers it; see [external-api-integration.md](references/external-api-integration.md) |
+**Done when:** every watermark the delivered code reads was written by an earlier run to a store that outlives the run, for the new source and the existing ones alike.
+
+## Gate 4: No watermark found means stop
+
+**Trigger:** any incremental job you write or change, hand-rolled or library-managed, and every rename or move of the pipeline, dataset or key its state is stored under.
+
+The job checks for previous state at startup, before the first request or query, and raises when there is none. A lost or renamed state then fails loudly in minutes, where a fallback to the initial value would silently re-extract the whole history. A deliberate first load goes through an explicit override the operator sets for that one run (a flag or an environment variable).
+
+**Done when:** the delivered module has no path from "no previous state" to extracting from the initial value, other than the explicit override.

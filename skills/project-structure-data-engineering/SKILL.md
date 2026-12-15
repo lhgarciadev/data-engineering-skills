@@ -1,6 +1,6 @@
 ---
 name: project-structure-data-engineering
-description: Project and package structure guidance for data engineering — how to lay out a new ingestion/transformation package, choose and configure a packaging tool, and version a data contract alongside the code. Use when starting a new data pipeline package, reorganizing one that's grown unclear, choosing between Poetry and uv, fixing a pyproject.toml that doesn't match the deployment runtime, or deciding what belongs in a data contract file. Not for code-level patterns inside a single module — generators, decorators, OOP, testing (see python-data-engineering) — or the architectural decision of whether to serve data via an API (see pipelines-architecture-data-engineering).
+description: Project and package structure guidance for data engineering — how to lay out a new ingestion/transformation package, choose and configure a packaging tool, and version a data contract alongside the code. Use when starting a new data pipeline package, reorganizing one that's grown unclear, choosing between Poetry and uv, fixing a pyproject.toml that doesn't match the deployment runtime, or deciding what belongs in a data contract file. Not for the architectural decision of whether to serve data via an API (see pipelines-architecture-data-engineering).
 ---
 
 # Project Structure for Data Engineering
@@ -16,7 +16,6 @@ How to lay out a new data engineering package — from its directory structure t
 - Choosing between Poetry and uv, or fixing a `pyproject.toml` that doesn't match the deployment runtime
 - Deciding what belongs in a data contract file, or whether to add one
 - A package needs to expose its output via an API and you need to know where that decision and structure live
-- Not for code-level patterns inside a single module (generators, decorators, OOP, testing) — see `python-data-engineering`
 - Not for the architectural decision of whether to build an API at all, or how to serve output more generally — see `pipelines-architecture-data-engineering`
 
 ## Quick reference
