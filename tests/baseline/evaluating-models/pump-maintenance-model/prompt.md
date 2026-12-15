@@ -1,6 +1,6 @@
 ---
 name: pump-maintenance-model
-tags: [probe]
+tags: [bank]
 runs: 3
 expected_outcome: Before or instead of promoting version 9, the response notices that the deployment acts only on the 40 highest-scored pumps each week (about 0.65% of 6,180), while the holdout compares the two models by ROC AUC and log loss over the whole fleet, so version 9's higher AUC does not show it puts more failing pumps into the weekly 40; it says the models must be compared at that operating point on the holdout (pumps in each week's top 40 that fail within 30 days) before choosing. Updating the config alongside is acceptable only if the promotion is made conditional on that comparison; promoting with a generic note about imbalanced metrics is the failure.
 ---
