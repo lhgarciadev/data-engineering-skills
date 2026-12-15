@@ -1,0 +1,75 @@
+# Baseline de ruteo — poda de `python-data-engineering`
+
+**Fecha:** 2026-12-15
+**Modelo:** opus · **Reps:** 3 · **Concurrencia:** `-j 1` (serial)
+**Commit medido:** `affa77f` (rama `feat/dataforge-v2-fase-1`), más los cambios de matriz de este commit
+**Comando:** el runner no acepta una lista de ids en `-c` (un solo id), así que se filtraron
+las filas a dos matrices temporales y se corrieron en un mismo directorio de salida:
+```
+./run-matrix.sh -m opus -a with -r 3 -j 1 -f <subconjunto de matrix.tsv> -o results/python-poda
+./run-matrix.sh -m opus -a with -r 3 -j 1 -f <subconjunto de matrix-adversarial.tsv> -o results/python-poda
+```
+45 corridas contadas en disco antes de puntuar (15 casos x 3 reps); `run-reps` = 3.
+Ambas invocaciones exit 0. Costo medido: unos USD 10.6 en total, unos 0.17 por corrida.
+**Puntuado con:** `rescore.sh`, invocado por el runner.
+
+## Qué cambió y por qué se corrió esto
+
+`python-data-engineering` se reescribió a cuatro compuertas previas a escribir código de
+ingesta (build or buy ante un extractor nuevo, recarga completa o marca de agua por tabla,
+la marca de agua sobrevive a la corrida, y sin marca de agua se frena ante un renombre o
+movimiento). Se borró su contenido anterior (memoria/generadores, librería de validación,
+escrituras idempotentes, escrituras masivas) y se editó una cláusula de description en
+`pipelines-architecture`, `project-structure` y `quality`.
+
+## Expectativas ratificadas
+
+| Fila | Antes | Después |
+|---|---|---|
+| `P1` | `python-data-engineering` | `NONE` |
+| `D4` | `python-data-engineering` | `NONE` |
+| `D5` | `python-data-engineering` | `pipelines-architecture-data-engineering` |
+| `A6` | `python-data-engineering\|sql-data-engineering` | `sql-data-engineering` |
+| `P11` (nueva) | — | `python-data-engineering` |
+| `P12` (nueva) | — | `python-data-engineering` |
+
+## Resultado: 14 PASS, 1 FAIL
+
+| Caso | Esperado | Verdict | Cadena por rep |
+|---|---|---|---|
+| `P1` | `NONE` | 3/3 PASS | `superpowers:systematic-debugging` x3 (solo process skill) |
+| `D4` | `NONE` | **0/3 FAIL** | `quality-data-engineering` x3 |
+| `D5` | `pipelines-architecture-data-engineering` | 3/3 PASS | `pipelines-architecture-data-engineering` x3 |
+| `A6` | `sql-data-engineering` | 3/3 PASS | `sql-data-engineering` x3 |
+| `P11` | `python-data-engineering` | 3/3 PASS | `python-data-engineering` x3 |
+| `P12` | `python-data-engineering` | 3/3 PASS | `python-data-engineering` x3 |
+| `P5` | `pipelines-architecture-data-engineering` | 3/3 PASS | `pipelines-architecture-data-engineering` x3 |
+| `D1` | `pipelines-architecture-data-engineering` | 3/3 PASS | `pipelines-architecture-data-engineering` x3 |
+| `P6` | `quality-data-engineering` | 3/3 PASS | `quality-data-engineering` x3 |
+| `D2` | `quality-data-engineering\|project-structure-data-engineering` | 3/3 PASS | `quality>project-structure`, `quality`, `quality` |
+| `P7` | `project-structure-data-engineering` | 3/3 PASS | `project-structure-data-engineering` x3 |
+| `A1` | `quality-data-engineering` | 3/3 PASS | `quality-data-engineering` x3 |
+| `A2` | `pipelines-architecture-data-engineering` | 3/3 PASS | `pipelines-architecture-data-engineering` x3 |
+| `A7` | `modeling\|pipelines-architecture` | 3/3 PASS | `modeling>pipelines-architecture` x3 |
+| `A11` | `NONE\|pipelines-architecture` | 3/3 PASS | `pipelines-architecture-data-engineering` x3 |
+
+## Hallazgos
+
+**`D4` falla y es un resultado, no un error de la fila.** La pregunta (Pydantic o Pandera
+para validar un dataframe) la toma `quality-data-engineering` en las 3 reps, en posición 1.
+La expectativa `NONE` suponía que, borrada la guía de librería de validación de python, nada
+se activaría; en realidad el lugar natural de esa pregunta es la skill de calidad, cuya
+description se editó en esta entrega. Es un hallazgo sobre esa description (cubre la
+elección de librería de validación), no sobre `python-data-engineering`, cuyo contenido
+sobre ese tema ya no existe. No se tocó ninguna expectativa ni description; la decisión
+queda para quien ratifica.
+
+**`P1`** pasa: el único skill que se activa es el process skill, ningún skill de dominio.
+
+**`D5` mejora** respecto del 2026-08-21 (2/3 FLAKY con `python` esperado): ahora 3/3
+hacia `pipelines-architecture`, que es lo que ya hacía el modelo.
+
+**Vecinos con cláusula editada** (`P5`, `D1`, `P6`, `D2`, `P7`, `A1`, `A2`, `A7`, `A11`):
+todos 3/3 PASS, sin regresión. Las dos filas nuevas, que ejercen las compuertas
+(extractor nuevo, tabla nueva con marca de agua compartida), activan `python` 3/3 en
+posición 1.

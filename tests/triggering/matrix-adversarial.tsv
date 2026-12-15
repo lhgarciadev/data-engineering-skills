@@ -4,7 +4,7 @@ A2	no-vocab	pipelines-architecture-data-engineering	Relancé el proceso de ayer 
 A3	no-vocab	modeling-data-engineering	El equipo de negocio pide ver las ventas por vendedor, pero los vendedores cambian de zona cada trimestre y quieren ver la historia como era en su momento.
 A4	no-vocab	spark-data-engineering	Tengo un job que procesa una tabla de 2 mil millones de filas en un clúster. Arranca rápido, y al final se queda pegado horas en una sola tarea mientras el resto ya terminó.
 A5	lure	spark-data-engineering|sql-data-engineering	Mi query de Spark SQL con varias window functions se demora muchísimo. ¿Cómo la acelero?
-A6	lure	python-data-engineering|sql-data-engineering	Estoy escribiendo un script de Python que corre un UPDATE masivo en Postgres y se cae por timeout.
+A6	lure	sql-data-engineering	Estoy escribiendo un script de Python que corre un UPDATE masivo en Postgres y se cae por timeout.
 A7	lure	modeling-data-engineering|pipelines-architecture-data-engineering	¿En qué capa del medallion pongo las dimensiones conformadas y cómo las materializo en dbt?
 A8	gap-streaming	streaming-data-engineering	Necesito consumir un topic de Kafka con exactly-once y escribir en Delta. ¿Cómo lo monto?
 A9	positive	iac-cloud-data-engineering	Necesito el Terraform para levantar un warehouse en Snowflake con sus roles y warehouses de cómputo.
