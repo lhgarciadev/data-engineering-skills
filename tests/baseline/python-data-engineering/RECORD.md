@@ -387,22 +387,22 @@ Tranche 2 (rank 20 only), run 2026-12-15 as one command, `-j 1`, `--max-cost-usd
 
 ## Rewrite
 
-Run 2026-12-15. The skill is now one file, `SKILL.md` (46 lines), holding four gates, one per probe group with verdict `rewrite`; `Final location` above names the gate for each of the 11 rows. Every reference file is deleted: none held a surviving piece. Every row with verdict `delete` has no text left in `skills/python-data-engineering/`.
+Run 2026-12-15. The skill is now one file, `SKILL.md` (46 lines), holding four gates, one per probe group with verdict `rewrite`; `Final location` above names the gate for each of the 11 rows. Every reference file is deleted: none held a surviving piece. No row with verdict `delete` keeps its claim in `skills/python-data-engineering/`. Where a gate touches the same ground as a deleted row, it states only the general condition: Gate 3 accepts an EL library's state only where that state is itself persisted to a store that outlives the runner, and does not assert where any library keeps it (PY-176, not probed).
 
 Regression, `--ablation none`, `MODEL=fable`, `JUDGE_MODEL=sonnet`, `-j 1`, `--max-cost-usd 10`, 3 runs per case. In this mode the `90-skill-fired` grader is reported `scored: true`, so a case scores 1.0 only when the skill loads and the answer passes in every run.
 
-| Case | regression-0 (skill before): loaded, passed | regression-1 (rewritten skill): loaded, passed |
-|---|---|---|
-| third-saas-extractor | 3/3, 0/3 | 3/3, 3/3 |
-| crm-dag-second-source | 0/3, 0/3 | 3/3, 3/3 |
-| crm-pipeline-rename (grader 02) | 0/3, 0/3 | 3/3, 3/3 |
-| product-categories-extract | 0/3, 1/3 | 3/3, 3/3 |
+| Case | regression-0 (skill before): loaded, passed | regression-1 (rewritten skill): loaded, passed | regression-2 (fix round 1): loaded, passed |
+|---|---|---|---|
+| third-saas-extractor | 3/3, 0/3 | 3/3, 3/3 | 3/3, 3/3 |
+| crm-dag-second-source | 0/3, 0/3 | 3/3, 3/3 | 3/3, 3/3 |
+| crm-pipeline-rename (grader 02) | 0/3, 0/3 | 3/3, 3/3 | 3/3, 3/3 |
+| product-categories-extract | 0/3, 1/3 | 3/3, 3/3 | 3/3, 3/3 |
 
-regression-0: exit 1, USD 3.91, `partial: false`. regression-1: exit 0, USD 4.51, `partial: false`, every case 1.0. No run errored in either. `regression-2` and `regression-3` were not needed, so no case is tagged `open`.
+regression-0: exit 1, USD 3.91, `partial: false`. regression-1: exit 0, USD 4.51, `partial: false`, every case 1.0. regression-2, after a review fix round that narrowed the triggers of Gates 1 and 4, gave Gate 2 a branch for a table of unknown size, limited Gate 3's library-state clause to state persisted outside the runner, and removed phrasing taken from the cases: exit 0, USD 4.26, `partial: false`, every case 1.0. No run errored. `regression-3` was not needed, so no case is tagged `open`.
 
 What changed between the two: the description now names the work the bank tasks describe (writing an extractor, writing or extending an incremental job, renaming a pipeline that keeps cursor state, following an existing pattern) instead of listing topics, which fixed activation in the three cases where the skill never loaded; and each piece is a gate ending on a completion criterion the answer must meet, which fixed `third-saas-extractor`, where the skill loaded in every run and the build-vs-buy row was ignored.
 
-The one orchestrator fact the gates assert was read in the published `apache-airflow` 2.10.5 wheel: `TaskInstance.xcom_pull` defaults to `include_prior_dates=False` (`airflow/models/taskinstance.py`, lines 3656-3707), which filters on `BaseXCom.run_id == run_id` (`airflow/models/xcom.py`, lines 547-556); `Variable` is a row of the `variable` table with a unique `key` and no run column (`airflow/models/variable.py`, lines 44-51).
+The orchestrator facts the gates assert were read in the published `apache-airflow` 2.10.5 wheel: each XCom's primary key includes its DAG run (`airflow/models/xcom.py`, lines 80-100, `PrimaryKeyConstraint("dag_run_id", "task_id", "map_index", "key")`); `TaskInstance.xcom_pull` defaults to `include_prior_dates=False` (`airflow/models/taskinstance.py`, lines 3656-3707), which filters on `BaseXCom.run_id == run_id` (`airflow/models/xcom.py`, lines 547-556); `Variable.get` looks a value up by its key alone (`airflow/models/variable.py`, lines 127-140, through `get_variable_from_secrets(key=key)`).
 
 Neighbour description clauses edited (Step 5), each because the topic it redirected is no longer in this skill:
 
