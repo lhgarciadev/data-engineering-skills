@@ -61,15 +61,19 @@ Other facts that later tasks rely on:
 
 ## Campaign parameters
 
-Read by every later task. The values marked pending are supplied at Checkpoint A.
+Read by every later task. Approved at Checkpoint A on 2026-12-14.
 
 ```
-MODEL=pending Checkpoint A
-SMALL_MODEL=pending Checkpoint A
-JUDGE_MODEL=pending Checkpoint A
-MAX_COST_USD=pending Checkpoint A
+MODEL=fable
+SMALL_MODEL=opus
+JUDGE_MODEL=sonnet
+MAX_COST_USD=40
 TEMP_PREFIX=/tmp/claude-eval-
 ```
+
+First tranche: 12 probes for `python-data-engineering` and 6 for the new workflow.
+`MAX_COST_USD` is an estimate until one probe has run on `MODEL`: a one-turn canary
+run on `fable` cost about USD 0.16 per run, against about USD 0.002 on `haiku`.
 
 Every eval command runs with `-j 1`, `--no-publish`, an explicit `--model` and
 `--max-cost-usd`. Never raise `-j`: parallel runs exhaust memory on this machine.
