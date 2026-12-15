@@ -2,6 +2,7 @@
 ## Suite multi-runtime (Claude Code, Codex CLI, Gemini CLI, Copilot CLI) para un equipo de ingeniería de datos
 
 **Fecha:** 2026-07-28
+**Reemplazada el 2026-12-14** por `2026-12-14-dataforge-v2-compuertas-design.md` como diseño vigente de la suite. Este documento queda como registro histórico.
 **Responsable:** Leonardo H. García Díaz
 **Estado (2026-08-02):** el roadmap se amplió de 8 a **9** skills de dominio — `project-structure-data-engineering` (estructura de paquete, empaquetado y contratos de datos) se entregó el 2026-08-02 fuera del roadmap original y se incorporó formalmente a él ese mismo día, una vez confirmado el caso de uso real que motivó construirla (ver su propia spec, `docs/superpowers/specs/2026-08-02-project-structure-skill-design.md`, y la nota histórica en §8 sobre por qué no debe confundirse con la propuesta de "APIs" descartada antes). **7 de 9** skills de dominio entregadas: `python-data-engineering`, `sql-data-engineering`, `spark-data-engineering`, `pipelines-architecture-data-engineering`, `project-structure-data-engineering`, `quality-data-engineering`, `modeling-data-engineering` (entregada 2026-08-04, con énfasis especial en Data Vault 2.0 sobre los dos libros canónicos locales — ver `docs/superpowers/specs/2026-08-04-modeling-skill-design.md`), más la orquestadora `data-engineering`. Quedan 2 por construir: `streaming-data-engineering`, `iac-cloud-data-engineering` (ver sección 7, ítem 6, actualizado).
 
