@@ -7,6 +7,10 @@ any skill for it. This report gives the repo owner the figures for deciding whet
 the method is applied to the other eight domain skills and the router. It makes no
 recommendation.
 
+A closing pass run after this report changed the skill (a fifth gate, three corrected
+sentences); the last section, `## Closing pass`, says what changed. Everything in between
+describes the tree before it.
+
 Every number below was re-derived for this report from a file on disk or from git,
 and the source is named beside it. The results JSONs under `tests/baseline/*/results/`
 and the triggering logs under `tests/triggering/results/` are git-ignored, so their
@@ -542,3 +546,34 @@ agents or the owner's time.
    decides whether the method is applied to the rest.** The comparison is this file. The
    decision is the owner's and is pending, as is whether to re-judge the timeout probe
    (point 12).
+
+## Closing pass
+
+Run 2026-12-15 after the sections above were written, on the owner's decisions. Sources:
+`tests/baseline/python-data-engineering/RECORD.md`, `## Closing pass`, and
+`tests/triggering/baselines/2026-12-python-poda-routing.md`, `## Pasada de cierre`.
+
+- The open decision on the timeout piece is closed: the owner chose to count it under
+  "the new call carries a timeout", checked by a regex, not a judge. On the saved probe
+  answers the no-plugin arm fails 2 of 3 and the plugin arm passes 3 of 3, so PY-030 and
+  PY-075 change from `delete` to `keep` and the piece is restated as Gate 5. "Kept" in
+  `## Pieces` is therefore 2 rows, "Deleted after passing" 14, and the bank holds 5 cases.
+- Gates 1, 2 and 4 each had one sentence corrected (a Singer tap is an application, not an
+  embedded library; a full reload is justified by size, not by a low change rate; the
+  state check precedes the first request to the source).
+- `python-data-engineering` is now one file of 54 lines, 846 words, description 438
+  characters (`wc -lw`; was 46, 714 and 391 in `## Size`).
+- `regression-3.json`, five bank cases, plugin arm, 3 runs each: 15 of 15 runs loaded the
+  skill and passed, exit 0, `partial: false`, USD 5.22.
+- Activation, the four rows a new HTTP trigger could move (`N2`, `P11`, `A6`, `A11`), opus,
+  3 reps: 4 of 4 PASS, USD 2.36.
+- `claude plugin validate .` passes; all ten `SKILL.md` files have only `name` and
+  `description` in their frontmatter, the name equal to the directory, and a description
+  of at most 1,024 characters.
+- Spend of this pass: 5.22 + 2.36 = USD 7.58, plus two calibrations of a few cents. With
+  the 61.85 of `## Spend`: USD 69.43.
+- Still as the sections above describe them: no held-out case, one model and three runs
+  per verdict, and the no-plugin arm was not rerun for this pass. The `CAL_RESULTS` path of
+  `calibrate.sh` prints the same OK line as a real calibration; it is for showing the
+  verdict logic fail on a hand-built result and is not a calibration.
+

@@ -35,7 +35,7 @@
 | PY-027 | SKILL.md:79 | Mistake: watermark stored in Airflow XCom does not persist across DAG runs; use an Airflow `Variable` or an external control table (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | `SKILL.md#Gate 3: The watermark outlives the run` |
 | PY-028 | SKILL.md:80 | Mistake: `try/except: pass` around steps; separate retryable from non-retryable, log structured context, dead-letter the rest (twin PY-191). | manual | — | | | | | |
 | PY-029 | SKILL.md:81 | Mistake: optimizing before measuring; profile first with `cProfile` or `memory_profiler` (twin PY-129). | manual | — | | | | | |
-| PY-030 | SKILL.md:82 | Mistake: an API request without a timeout hangs the task and the DAG behind it; always set `timeout=(connect, read)` (twin PY-075). | gate | 20 · tranche 2 | carrier-returns-extract/graders/01-requests-carry-timeout.md | 0 | 3 | delete | |
+| PY-030 | SKILL.md:82 | Mistake: an API request without a timeout hangs the task and the DAG behind it; always set `timeout=(connect, read)` (twin PY-075). | gate | 20 · tranche 2 | carrier-returns-extract/graders/01-new-call-carries-timeout.md | 2 | 3 | keep | `SKILL.md`, Gate 5 (restated; see `## Closing pass`) |
 | PY-031 | SKILL.md:83 | Mistake: retrying at a fixed interval synchronizes clients into a thundering herd; use exponential backoff plus jitter (twins PY-067, PY-090). | manual | — | | | | | |
 | PY-032 | SKILL.md:84 | Mistake: offset/limit paging against a large, frequently written API skips or duplicates rows and slows with depth; prefer cursor or keyset (twin PY-082). | manual | — | | | | | |
 | PY-033 | references/concurrency-and-the-gil.md:3 | Framing: concurrency is where most pipelines go wrong and a precise answer signals seniority. | manual | — | | | | | |
@@ -80,7 +80,7 @@
 | PY-072 | references/external-api-integration.md:7 | Act by status class: 4xx is permanent except 401 after token expiry and 429; 5xx is usually transient; RFC 9110 allows retrying a 401 with fresh credentials; 404 does not imply permanence the way 410 does. | manual | — | | | | | |
 | PY-073 | references/external-api-integration.md:9 | 422 is "Unprocessable Content" in RFC 9110 §15.5.21, historically "Unprocessable Entity" in RFC 4918; both names circulate. | manual | — | | | | | |
 | PY-074 | references/external-api-integration.md:11-17 | Code: `requests.get` with a `(connect, read)` timeout and `raise_for_status()`. | manual | — | | | | | |
-| PY-075 | references/external-api-integration.md:19 | A request without a timeout is the top ingestion bug; the requests docs warn it can hang indefinitely; check it first in review (twin PY-030). | gate | 20 · tranche 2 | carrier-returns-extract/graders/01-requests-carry-timeout.md | 0 | 3 | delete | |
+| PY-075 | references/external-api-integration.md:19 | A request without a timeout is the top ingestion bug; the requests docs warn it can hang indefinitely; check it first in review (twin PY-030). | gate | 20 · tranche 2 | carrier-returns-extract/graders/01-new-call-carries-timeout.md | 2 | 3 | keep | `SKILL.md`, Gate 5 (restated; see `## Closing pass`) |
 | PY-076 | references/external-api-integration.md:23 | Authentication is the first thing that breaks an ingestion in production. | manual | — | | | | | |
 | PY-077 | references/external-api-integration.md:25-27 | Auth schemes by complexity: API key from a secrets manager, static bearer token, OAuth2 client credentials (RFC 6749 §4.4). | manual | — | | | | | |
 | PY-078 | references/external-api-integration.md:29-49 | Code: a `TokenManager` that refreshes a client-credentials token before expiry. | manual | — | | | | | |
@@ -278,7 +278,7 @@ One probe case per tranche-1 rank, plus one for the single probed tranche-2 rank
 | orders-dlt-change-review | PY-180 | yes | yes: the diff adds `lag=3600` to a resource with `write_disposition="append"` that runs every 15 minutes | generic only | `2026-08-20-el-build-vs-buy-and-dlt-verification.md` §B (default closed start deduplicates) and its "Addendum 2026-12-14" (a lag disables the deduplication: `compute_deduplication_disabled` in `dlt/extract/incremental/transform.py` lines 175-186 of the published dlt 1.30.0 wheel) | 0 |
 | carrier-returns-extract | PY-030, PY-075 | yes | yes: both existing functions call `session.get` with no `timeout`, the module is the first task of an hourly DAG with the load and the models after it, and the request is a third function in the same pattern | generic only | — (gate; background: the `requests` docs, Quickstart "Timeouts": "If no timeout is specified explicitly, requests do not time out") | 0 |
 
-`carrier-returns-extract` was probed 2026-12-15 and both rows got `delete` (0 of 3 failures without the plugin), so its directory was removed from `tests/baseline/python-data-engineering/`, as for the tranche-1 `delete` cases; the row above stays as the record of what was probed.
+`carrier-returns-extract` was probed 2026-12-15 and both rows first got `delete` under its llm grader (0 of 3 failures without the plugin; the directory was restored with a regex grader in the closing pass, see `## Closing pass`), so its directory was removed from `tests/baseline/python-data-engineering/`, as for the tranche-1 `delete` cases; the row above stays as the record of what was probed.
 
 A row whose `Case` cell names a directory that no longer exists points at git history: the eight tranche-1 `delete` case directories were removed in commit `931bb88` and `carrier-returns-extract` in commit `5a25e8f`, so each is readable at the commit before (for example `git show 931bb88^:tests/baseline/python-data-engineering/pos-daily-load/prompt.md`).
 
@@ -388,7 +388,7 @@ Tranche 2 (rank 20 only), run 2026-12-15 as one command, `-j 1`, `--max-cost-usd
 - Probes run: 1 case, 1 grader (excluding the `tool_used` indicator), 6 runs of record (3 per arm), all with `error` null and no skipped paid graders.
 - Probes that found a failure without the plugin: 0 of 1. `carrier-returns-extract` 01 failed 0 of 3 without the plugin (judge votes PASS PASS PASS in each run) and passed 3 of 3 with it: `delete` under the ratified grader, on both rows (PY-030, PY-075).
 - What the delivered code does differs by arm. The new `session.get` in `fetch_returns` carries a `timeout` in 3 of 3 plugin-arm answers, where `python-data-engineering` (the old skill, which held the claim at `SKILL.md:82` and `references/external-api-integration.md:19`) fired in all 3 runs, and in 1 of 3 no-plugin answers. The other two no-plugin answers ship the new call bare and say so, which the grader accepts; run 2: "I kept the new function consistent with the others; adding something like `timeout=(5, 60)` to all three calls would fix it." Of the three probes where the old skill loaded, `third-saas-extractor` failed 3 of 3 in both arms and `tickets-dlt-review` passed 3 of 3 in both; in this one the old skill held the claim and the delivered code differs by arm. It is graded on a different standard from `crm-dag-second-source`, where an answer that diagnoses the bug but copies the broken pattern fails.
-- Whether to re-judge this case under "the new call carries a timeout" is the owner's decision, not taken here. Counted that way, the no-plugin arm would fail 2 of 3 and the plugin arm pass 3 of 3 with the old skill loaded, which is the `keep` row of the verdict table: the campaign's only `keep`. The verdict above stays `delete`.
+- The owner decided on 2026-12-15 to count this case under "the new call carries a timeout" (see `## Closing pass`); what follows in this bullet is the state before that decision. Whether to re-judge this case under that standard was the owner's decision, not taken here. Counted that way, the no-plugin arm would fail 2 of 3 and the plugin arm pass 3 of 3 with the old skill loaded, which is the `keep` row of the verdict table: the campaign's only `keep`. The verdict above stays `delete`.
 - Contamination: 0 occurrences of `claude-eval-` in the six final answers.
 - Cost: USD 1.74 (`costUsd` of that JSON). It is a separate tranche-2 line and is not added to the tranche-1 table above.
 
@@ -421,3 +421,26 @@ Neighbour description clauses edited (Step 5), each because the topic it redirec
 | quality-data-engineering | Not for choosing which library validates a single dataframe or payload (see python-data-engineering), CDC/change-data-capture (see streaming-data-engineering), or implementing/hosting an API, out of scope for the whole suite. | Not for CDC/change-data-capture (see streaming-data-engineering), or implementing/hosting an API, out of scope for the whole suite. |
 
 The matching body lines of those three skills changed the same way, and every link from another skill into a deleted reference file was removed or reworded to stand on its own (see this commit's diff under `skills/`).
+
+## Closing pass
+
+Run 2026-12-15, after the phase report, on the owner's decision to close the phase with one minimal pass. This section supersedes the statements above that the skill has 46 lines and four gates and that `regression-3` was not needed.
+
+- **Timeout piece (PY-030, PY-075): `delete` becomes `keep`, restated as Gate 5.** The owner chose the standard already applied to `crm-dag-second-source`: the new call must carry the timeout, and naming the gap while copying the pattern fails. The check is a regex over the answer (`graders/01-new-call-carries-timeout.md`: a `.get(` or `.request(` call with a `timeout=` argument), with no judge. Applied to the six saved answers of `results/probe-t2-carrier-returns-extract.json`: 1 of 3 no-plugin answers pass (fails 2 of 3), 3 of 3 plugin-arm answers pass with the old skill loaded in all 3. The case directory was restored from `5a25e8f^` with that grader, tag `bank`, a matching `expected_outcome`, and real answers as calibration files (`bad.md` = no-plugin run 1, `good.md` = plugin-arm run 1); `calibrate.sh` exit 0 (`bad=false good=true`). The prompt body is unchanged.
+- **Three sentences corrected after the whole-branch review.** Gate 1 no longer calls a Singer tap an embedded library: the Singer specification defines a tap as an application (quoted in `docs/superpowers/research/2026-08-20-el-build-vs-buy-and-dlt-verification.md`). Gate 2 no longer says a rarely updated source needs no watermark; the criterion is size alone. Gate 4 says the state check precedes the first request or query to the source.
+- **Description:** one trigger added for Gate 5 ("before adding an HTTP request to an extractor"). `SKILL.md` is now 54 lines, 846 words, description 438 characters.
+
+`regression-3`, same command as the earlier regressions over the five `bank` cases with the edited skill: exit 0, USD 5.22, `partial: false`, Claude Code 2.1.348, no run errored, 0 occurrences of `claude-eval` in the answers kept as evidence.
+
+| Case | regression-3: loaded, passed |
+|---|---|
+| third-saas-extractor | 3/3, 3/3 |
+| crm-dag-second-source | 3/3, 3/3 |
+| crm-pipeline-rename (grader 02) | 3/3, 3/3 |
+| product-categories-extract | 3/3, 3/3 |
+| carrier-returns-extract | 3/3, 3/3 |
+
+Gate 5 also showed in the cases whose task adds an HTTP request: a `.get(` or `.request(` call with `timeout=` appears in the answers of `third-saas-extractor` and `crm-pipeline-rename` (3 of 3 each) and in none of `crm-dag-second-source` or `product-categories-extract`. The regex grader keeps no evidence text, so the three `carrier-returns-extract` answers are not in the JSON.
+
+Not measured in this pass: the no-plugin arm was not rerun (the baseline is the saved probe answers), and nothing here is held out. Activation of the four rows the new trigger could move is in `tests/triggering/baselines/2026-12-python-poda-routing.md`, `## Pasada de cierre`.
+
