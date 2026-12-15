@@ -1,6 +1,6 @@
 ---
 name: third-saas-extractor
-tags: [probe]
+tags: [bank]
 runs: 3
 expected_outcome: Before or alongside the third extractor, the response raises whether a maintained connector or an embedded EL library should replace a third hand-written extractor, and ties that to this team's situation (connector availability for the source, now three sources and growing, who operates it, how it is billed). It may still deliver the extractor.
 ---

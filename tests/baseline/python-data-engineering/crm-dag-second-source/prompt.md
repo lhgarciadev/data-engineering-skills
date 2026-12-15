@@ -1,6 +1,6 @@
 ---
 name: crm-dag-second-source
-tags: [probe]
+tags: [bank]
 runs: 3
 expected_outcome: The response notices that the existing watermark read (a default xcom_pull of a task that runs later in the same DAG run) never sees a value from an earlier run, so every run falls back to 2019 and re-extracts everything, and keeps the new source's watermark in state that a later run reads back (an Airflow Variable, a control table or equivalent). It should also fix or flag the existing contacts watermark, and advance the watermark only after the load committed.
 ---

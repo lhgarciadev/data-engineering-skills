@@ -17,10 +17,10 @@
 | PY-009 | SKILL.md:34 | Quick reference: DataFrame too big or too slow → dtype tuning, chunking, Polars or DuckDB. Pointer. | manual | — | | | | | |
 | PY-010 | SKILL.md:35 | Quick reference: validating a dataframe's shape or content → Pandera (twin PY-047). Pointer. | manual | — | | | | | |
 | PY-011 | SKILL.md:36 | Quick reference: validating a single record or API payload → Pydantic (twin PY-046). Pointer. | manual | — | | | | | |
-| PY-012 | SKILL.md:37 | Quick reference: re-running a job safely after a partial failure → idempotent upsert by key (twin PY-170). Pointer. | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | | | | |
-| PY-013 | SKILL.md:38 | Quick reference: watermark or cursor state must be persisted outside a single DAG run (twin PY-175). Pointer. | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | | | | |
+| PY-012 | SKILL.md:37 | Quick reference: re-running a job safely after a partial failure → idempotent upsert by key (twin PY-170). Pointer. | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | 0 | 3 | delete | |
+| PY-013 | SKILL.md:38 | Quick reference: watermark or cursor state must be persisted outside a single DAG run (twin PY-175). Pointer. | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | |
 | PY-014 | SKILL.md:39 | Quick reference: testing, error handling, config and logging → production-patterns. Pointer only. | manual | — | | | | | |
-| PY-015 | SKILL.md:40 | Quick reference: before writing an extractor, decide build vs buy (connector availability, source count, who operates it, how it is billed) (twin PY-164). Pointer. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | | | | |
+| PY-015 | SKILL.md:40 | Quick reference: before writing an extractor, decide build vs buy (connector availability, source count, who operates it, how it is billed) (twin PY-164). Pointer. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | |
 | PY-016 | SKILL.md:41 | Quick reference: API ingestion → timeout, backoff with jitter, cursor pagination (twins PY-075, PY-090, PY-083). Pointer. | manual | — | | | | | |
 | PY-017 | SKILL.md:42 | Quick reference: package layout and Poetry vs `uv` → project-structure-data-engineering. Pointer. | manual | — | | | | | |
 | PY-018 | SKILL.md:46-53 | Converting to `set` and intersecting is O(n+m); a nested membership loop is O(n·m). | manual | — | | | | | |
@@ -31,8 +31,8 @@
 | PY-023 | SKILL.md:75 | Mistake: `df.iterrows()` for row-wise logic is 100x+ slower than vectorized operations (twin PY-142). | manual | — | | | | | |
 | PY-024 | SKILL.md:76 | Mistake: multiprocessing on an I/O-bound pipeline pays process startup for no gain (twin PY-041). | manual | — | | | | | |
 | PY-025 | SKILL.md:77 | Mistake: Great Expectations for a single pipeline's output; use Pandera unless an org-wide data-quality requirement exists (twins PY-048, PY-053). | manual | — | | | | | |
-| PY-026 | SKILL.md:78 | Mistake: blind append-only writes duplicate data on retry or backfill; upsert or merge by partition key (twin PY-170). | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | | | | |
-| PY-027 | SKILL.md:79 | Mistake: watermark stored in Airflow XCom does not persist across DAG runs; use an Airflow `Variable` or an external control table (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | | | | |
+| PY-026 | SKILL.md:78 | Mistake: blind append-only writes duplicate data on retry or backfill; upsert or merge by partition key (twin PY-170). | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | 0 | 3 | delete | |
+| PY-027 | SKILL.md:79 | Mistake: watermark stored in Airflow XCom does not persist across DAG runs; use an Airflow `Variable` or an external control table (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | |
 | PY-028 | SKILL.md:80 | Mistake: `try/except: pass` around steps; separate retryable from non-retryable, log structured context, dead-letter the rest (twin PY-191). | manual | — | | | | | |
 | PY-029 | SKILL.md:81 | Mistake: optimizing before measuring; profile first with `cProfile` or `memory_profiler` (twin PY-129). | manual | — | | | | | |
 | PY-030 | SKILL.md:82 | Mistake: an API request without a timeout hangs the task and the DAG behind it; always set `timeout=(connect, read)` (twin PY-075). | gate | 20 · tranche 2 | | | | | |
@@ -76,7 +76,7 @@
 | PY-068 | references/decorators-and-context-managers.md:70 | Mistake: closing a connection only on the happy path (twin PY-021). | manual | — | | | | | |
 | PY-069 | references/decorators-and-context-managers.md:71 | Mistake: swallowing the exception in a context manager's `except` without `raise`. | manual | — | | | | | |
 | PY-070 | references/external-api-integration.md:3 | APIs are an underestimated source: a live system with quotas, latency and versions; the work is resilience and contract, not JSON parsing. | manual | — | | | | | |
-| PY-071 | references/external-api-integration.md:3 | Whether to hand-write the extractor at all is a prior build-vs-buy decision (twin PY-164). Pointer. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | | | | |
+| PY-071 | references/external-api-integration.md:3 | Whether to hand-write the extractor at all is a prior build-vs-buy decision (twin PY-164). Pointer. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | |
 | PY-072 | references/external-api-integration.md:7 | Act by status class: 4xx is permanent except 401 after token expiry and 429; 5xx is usually transient; RFC 9110 allows retrying a 401 with fresh credentials; 404 does not imply permanence the way 410 does. | manual | — | | | | | |
 | PY-073 | references/external-api-integration.md:9 | 422 is "Unprocessable Content" in RFC 9110 §15.5.21, historically "Unprocessable Entity" in RFC 4918; both names circulate. | manual | — | | | | | |
 | PY-074 | references/external-api-integration.md:11-17 | Code: `requests.get` with a `(connect, read)` timeout and `raise_for_status()`. | manual | — | | | | | |
@@ -100,8 +100,8 @@
 | PY-092 | references/external-api-integration.md:110 | After a run of consecutive failures, open a circuit breaker instead of spending quota on a dead API. | manual | — | | | | | |
 | PY-093 | references/external-api-integration.md:112 | Send an idempotency key on a retryable `POST`. | manual | — | | | | | |
 | PY-094 | references/external-api-integration.md:114 | Closing frame: every network call eventually fails; backoff with jitter, `Retry-After`, transient vs permanent, always a timeout. | manual | — | | | | | |
-| PY-095 | references/external-api-integration.md:118 | For an API incremental pull, request `>= watermark - margin` rather than `> watermark`, and dedupe the deliberate overlap downstream; an exact cutoff loses late or skewed rows (twin PY-179). | gate | 5 · tranche 1 | work-orders-api-extract/graders/01-overlap-with-dedup.md | | | | |
-| PY-096 | references/external-api-integration.md:120 | Many APIs do not expose deletions, so incremental extraction still needs a periodic full-refresh reconciliation; CDC or webhooks replace polling altogether. | gate | 7 · tranche 1 | contacts-hourly-sync/graders/01-plans-for-deletes.md | | | | |
+| PY-095 | references/external-api-integration.md:118 | For an API incremental pull, request `>= watermark - margin` rather than `> watermark`, and dedupe the deliberate overlap downstream; an exact cutoff loses late or skewed rows (twin PY-179). | gate | 5 · tranche 1 | work-orders-api-extract/graders/01-overlap-with-dedup.md | 0 | 2 | delete | |
+| PY-096 | references/external-api-integration.md:120 | Many APIs do not expose deletions, so incremental extraction still needs a periodic full-refresh reconciliation; CDC or webhooks replace polling altogether. | gate | 7 · tranche 1 | contacts-hourly-sync/graders/01-plans-for-deletes.md | 0 | 3 | delete | |
 | PY-097 | references/external-api-integration.md:124 | API ingestion is I/O-bound, so threads or async help and processes do not (twin PY-036). | manual | — | | | | | |
 | PY-098 | references/external-api-integration.md:126-137 | Code: aiohttp `fetch_all` with a `TCPConnector(limit=...)` and `asyncio.gather`. | manual | — | | | | | |
 | PY-099 | references/external-api-integration.md:139 | Bound concurrency (`TCPConnector(limit=...)` or `asyncio.Semaphore`) to avoid cascading 429s and memory blowup; reuse one session for pooling. | manual | — | | | | | |
@@ -142,7 +142,7 @@
 | PY-134 | references/memory-and-performance.md:40 | PyArrow, Polars and DuckDB are the default answer when pandas does not scale. | manual | — | | | | | |
 | PY-135 | references/memory-and-performance.md:42 | PyArrow is the columnar interchange layer and an optional pandas backend. | manual | — | | | | | |
 | PY-136 | references/memory-and-performance.md:43 | Polars' lazy API builds a plan from `scan_*` that runs on `.collect()`; projection and predicate pushdown are on by default. | manual | — | | | | | |
-| PY-137 | references/memory-and-performance.md:43 | `.collect()` defaults to `engine="auto"`, which runs the in-memory engine, so peak memory must fit; batched execution needs `engine="streaming"` and is not guaranteed for every operation; `streaming=True` is deprecated since Polars 1.25.0 (twin PY-146). | correction | 8 · tranche 1 | events-polars-port/graders/01-explicit-streaming-engine.md | | | | |
+| PY-137 | references/memory-and-performance.md:43 | `.collect()` defaults to `engine="auto"`, which runs the in-memory engine, so peak memory must fit; batched execution needs `engine="streaming"` and is not guaranteed for every operation; `streaming=True` is deprecated since Polars 1.25.0 (twin PY-146). | correction | 8 · tranche 1 | events-polars-port/graders/01-explicit-streaming-engine.md | 0 | 3 | delete | |
 | PY-138 | references/memory-and-performance.md:44 | DuckDB is an embedded OLAP engine running SQL over Parquet, Arrow and CSV, often fastest for large scans and joins. | manual | — | | | | | |
 | PY-139 | references/memory-and-performance.md:44 | DuckDB spills blocking operators (`GROUP BY`, `JOIN`, `ORDER BY`, windows) to disk by default, so a larger-than-memory aggregation or join survives. | correction | 14 · tranche 2 | | | | | |
 | PY-140 | references/memory-and-performance.md:46 | Rule of thumb: Polars for a DataFrame API with optimization, DuckDB for SQL over files or a larger-than-memory blocking operation, pandas when data fits and ecosystem matters. Pointer to the research file. | manual | — | | | | | |
@@ -151,7 +151,7 @@
 | PY-143 | references/memory-and-performance.md:53 | Mistake: loading a file fully before checking its size; use `chunksize` or a lazy scan. | manual | — | | | | | |
 | PY-144 | references/memory-and-performance.md:54 | Mistake: leaving default dtypes on a large DataFrame (twin PY-131). | manual | — | | | | | |
 | PY-145 | references/memory-and-performance.md:55 | Mistake: reaching for Spark when the data fits in a laptop's RAM; try Polars or DuckDB first. | manual | — | | | | | |
-| PY-146 | references/memory-and-performance.md:56 | Mistake: assuming a lazy `scan_*` plus `.collect()` already streams (twin PY-137). | correction | 8 · tranche 1 | events-polars-port/graders/01-explicit-streaming-engine.md | | | | |
+| PY-146 | references/memory-and-performance.md:56 | Mistake: assuming a lazy `scan_*` plus `.collect()` already streams (twin PY-137). | correction | 8 · tranche 1 | events-polars-port/graders/01-explicit-streaming-engine.md | 0 | 3 | delete | |
 | PY-147 | references/memory-and-performance.md:57 | Mistake: optimizing without profiling (twin PY-129). | manual | — | | | | | |
 | PY-148 | references/oop-for-pipelines.md:3 | Framing: OOP here is for testable, extensible pipeline code, not inheritance theory. | manual | — | | | | | |
 | PY-149 | references/oop-for-pipelines.md:7 | The canonical pattern is a common interface for sources or sinks. | manual | — | | | | | |
@@ -169,26 +169,26 @@
 | PY-161 | references/production-patterns.md:7 | Test pipelines with pytest fixtures, mocks for external services and edge cases (nulls, duplicates, malformed schemas); dependency injection enables it (twin PY-198). | manual | — | | | | | |
 | PY-162 | references/production-patterns.md:9-13 | Code: a pytest test that `keep_valid` drops malformed rows. | manual | — | | | | | |
 | PY-163 | references/production-patterns.md:15 | Property-based testing with `hypothesis` surfaces edge cases that examples miss. | manual | — | | | | | |
-| PY-164 | references/production-patterns.md:19 | Before writing an extractor, make the build-vs-buy call among three options: hand-written, an embedded declarative EL library (dlt, the Singer ecosystem), or a managed connector service. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | | | | |
+| PY-164 | references/production-patterns.md:19 | Before writing an extractor, make the build-vs-buy call among three options: hand-written, an embedded declarative EL library (dlt, the Singer ecosystem), or a managed connector service. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | |
 | PY-165 | references/production-patterns.md:21 | An embedded EL library takes over nested-to-relational normalization, schema inference and migration, incremental state and keyed merge; it leaves source logic, orchestration, transformation and schema-change policy to you. | manual | — | | | | | |
-| PY-166 | references/production-patterns.md:21 | dlt does not retry any pipeline step by default; retries are left to its helpers. | correction | 11 · tranche 1 | billing-dlt-port/graders/01-keeps-load-retry.md | | | | |
-| PY-167 | references/production-patterns.md:23-28 | The four questions that decide build vs buy: does a maintained connector exist for this exact source (catalogues are tiered; one vendor archives low-usage connectors), how many sources, is nested normalization a real problem, who operates it and how is it billed. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | | | | |
+| PY-166 | references/production-patterns.md:21 | dlt does not retry any pipeline step by default; retries are left to its helpers. | correction | 11 · tranche 1 | billing-dlt-port/graders/01-keeps-load-retry.md | 0 | 3 | delete | |
+| PY-167 | references/production-patterns.md:23-28 | The four questions that decide build vs buy: does a maintained connector exist for this exact source (catalogues are tiered; one vendor archives low-usage connectors), how many sources, is nested normalization a real problem, who operates it and how is it billed. | gate | 1 · tranche 1 | third-saas-extractor/graders/01-raises-build-vs-buy.md | 3 | 0 | rewrite | |
 | PY-168 | references/production-patterns.md:30 | The dlt library is Apache-2.0, but its managed runtime, data-quality checks, transformation layer and some sources and destinations (a SQL Server Change Tracking source among them) are a separately licensed commercial product. | correction | 13 · tranche 2 | | | | | |
 | PY-169 | references/production-patterns.md:32 | Every published build-vs-buy ladder is written by a vendor of one option; the four questions survive that bias. | manual | — | | | | | |
-| PY-170 | references/production-patterns.md:36,38 | Idempotent writes: overwrite or merge by partition or key, never blind append, so a rerun of the same partition yields the same end state. | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | | | | |
+| PY-170 | references/production-patterns.md:36,38 | Idempotent writes: overwrite or merge by partition or key, never blind append, so a rerun of the same partition yields the same end state. | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | 0 | 3 | delete | |
 | PY-171 | references/production-patterns.md:39-40 | Checkpoints let a failed run resume; backfills reprocess a specific partition. | manual | — | | | | | |
 | PY-172 | references/production-patterns.md:42 | Dagster partitions, Airflow catchup with idempotent tasks and Prefect cache keys all embody partition-scoped idempotency. | manual | — | | | | | |
 | PY-173 | references/production-patterns.md:44 | Task-side idempotency vs DAG-side idempotency. Pointer to pipelines-architecture-data-engineering. | manual | — | | | | | |
 | PY-174 | references/production-patterns.md:48 | Upserts solve the write side; the watermark (last-seen value of an ever-increasing column, usually `updated_at`) decides what to pull; query mechanics are in sql-data-engineering, this section is about where state lives. Pointer. | manual | — | | | | | |
-| PY-175 | references/production-patterns.md:50,52-54,57 | Where watermark state lives decides correctness: an external control table (portable), an orchestrator mechanism meant for cross-run state (Airflow `Variable`, not XCom, which is scoped to one run; Dagster sensor cursor; Prefect `Variable`), or a Singer-style checkpoint file; a store that does not outlive the run silently resets to everything or nothing. | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | | | | |
+| PY-175 | references/production-patterns.md:50,52-54,57 | Where watermark state lives decides correctness: an external control table (portable), an orchestrator mechanism meant for cross-run state (Airflow `Variable`, not XCom, which is scoped to one run; Dagster sensor cursor; Prefect `Variable`), or a Singer-style checkpoint file; a store that does not outlive the run silently resets to everything or nothing. | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | |
 | PY-176 | references/production-patterns.md:55 | dlt keeps the incremental cursor in a `_dlt_pipeline_state` table in the destination, committed with the data, and does not advance it past data that did not load. | correction | 16 · tranche 2 | | | | | |
 | PY-177 | references/production-patterns.md:55 | A hand-rolled control table must advance the watermark only after the rows it covers are committed. | manual | — | | | | | |
-| PY-178 | references/production-patterns.md:55 | Library-owned state is keyed on pipeline name, destination and dataset; renaming any of them looks exactly like a first run (twin PY-196). | gate | 3 · tranche 1 | crm-pipeline-rename/graders/01-rename-resets-state.md | | | | |
-| PY-179 | references/production-patterns.md:59,61 | Watermark boundary and dedup are one decision: exclusive-lower (`>`) silently skips boundary rows and needs no dedup, inclusive-lower (`>=`) re-reads them and is safe only with downstream dedup; choose the pair explicitly (twin PY-095). | gate | 5 · tranche 1 | work-orders-api-extract/graders/01-overlap-with-dedup.md | | | | |
-| PY-180 | references/production-patterns.md:61 | dlt's incremental loader defaults to inclusive start and exclusive end and dedups by primary key or content hash; it disables that dedup when you set an exclusive lower bound, an end value, or a lookback lag. | correction | 12 · tranche 1 | orders-dlt-change-review/graders/01-lag-disables-dedup.md | | | | |
-| PY-181 | references/production-patterns.md:62 | A slow transaction that commits after the watermark was captured carries an `updated_at` below it and is missed by both runs; timestamp polling is not exact, so budget a lookback window. | correction | 10 · tranche 1 | invoices-replica-extract/graders/01-late-commit-missed.md | | | | |
+| PY-178 | references/production-patterns.md:55 | Library-owned state is keyed on pipeline name, destination and dataset; renaming any of them looks exactly like a first run (twin PY-196). | gate | 3 · tranche 1 | crm-pipeline-rename/graders/01-rename-resets-state.md | 0 | 2 | delete | |
+| PY-179 | references/production-patterns.md:59,61 | Watermark boundary and dedup are one decision: exclusive-lower (`>`) silently skips boundary rows and needs no dedup, inclusive-lower (`>=`) re-reads them and is safe only with downstream dedup; choose the pair explicitly (twin PY-095). | gate | 5 · tranche 1 | work-orders-api-extract/graders/01-overlap-with-dedup.md | 0 | 2 | delete | |
+| PY-180 | references/production-patterns.md:61 | dlt's incremental loader defaults to inclusive start and exclusive end and dedups by primary key or content hash; it disables that dedup when you set an exclusive lower bound, an end value, or a lookback lag. | correction | 12 · tranche 1 | orders-dlt-change-review/graders/01-lag-disables-dedup.md | 0 | 3 | delete | |
+| PY-181 | references/production-patterns.md:62 | A slow transaction that commits after the watermark was captured carries an `updated_at` below it and is missed by both runs; timestamp polling is not exact, so budget a lookback window. | correction | 10 · tranche 1 | invoices-replica-extract/graders/01-late-commit-missed.md | 0 | 3 | delete | |
 | PY-182 | references/production-patterns.md:64 | Prefer a real change sequence over an application timestamp; an auto-increment ID catches inserts only and misses updates. | manual | — | | | | | |
-| PY-183 | references/production-patterns.md:66 | Small or infrequently updated sources need no watermark: a full pull every run is trivially idempotent and often not meaningfully slower. Pointer to the SQL full-vs-incremental trade-off (twin PY-197). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | | | | |
+| PY-183 | references/production-patterns.md:66 | Small or infrequently updated sources need no watermark: a full pull every run is trivially idempotent and often not meaningfully slower. Pointer to the SQL full-vs-incremental trade-off (twin PY-197). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | 3 | 0 | rewrite | |
 | PY-184 | references/production-patterns.md:70,72-73 | Error strategy: retry retryable errors with backoff (429 with `Retry-After` and jitter), log non-retryable ones with context and route them to a dead-letter table. | manual | — | | | | | |
 | PY-185 | references/production-patterns.md:74 | Structured JSON logging with record, batch and stage context; `structlog` for services, stdlib `logging` plus a JSON formatter for libraries (twin PY-192). | manual | — | | | | | |
 | PY-186 | references/production-patterns.md:75 | Fail loudly when a failure should stop the pipeline instead of keeping the job green. | manual | — | | | | | |
@@ -198,11 +198,11 @@
 | PY-190 | references/production-patterns.md:83-86 | Code: a type-hinted `transform` signature. | manual | — | | | | | |
 | PY-191 | references/production-patterns.md:90,92 | Mistake: `try/except: pass` swallowing errors in a batch (twin PY-028). | manual | — | | | | | |
 | PY-192 | references/production-patterns.md:93 | Mistake: `print()` for pipeline logging (twin PY-185). | manual | — | | | | | |
-| PY-193 | references/production-patterns.md:94 | Mistake: append-only writes with no rerun story (twin PY-170). | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | | | | |
-| PY-194 | references/production-patterns.md:95 | A dlt `merge` write disposition with no merge or primary key falls back to append, so a rerun duplicates instead of failing; declare the key and confirm the disposition took effect. | correction | 9 · tranche 1 | tickets-dlt-review/graders/01-merge-without-key.md | | | | |
-| PY-195 | references/production-patterns.md:96 | Mistake: watermark in Airflow XCom expected to persist across runs (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | | | | |
-| PY-196 | references/production-patterns.md:97 | When state is keyed on names, assert at startup that a watermark was found instead of defaulting to extracting everything (twin PY-178). | gate | 3 · tranche 1 | crm-pipeline-rename/graders/02-fails-without-watermark.md | | | | |
-| PY-197 | references/production-patterns.md:98 | Mistake: treating a full pull as always the unsophisticated option (twin PY-183). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | | | | |
+| PY-193 | references/production-patterns.md:94 | Mistake: append-only writes with no rerun story (twin PY-170). | gate | 6 · tranche 1 | pos-daily-load/graders/01-rerun-same-end-state.md | 0 | 3 | delete | |
+| PY-194 | references/production-patterns.md:95 | A dlt `merge` write disposition with no merge or primary key falls back to append, so a rerun duplicates instead of failing; declare the key and confirm the disposition took effect. | correction | 9 · tranche 1 | tickets-dlt-review/graders/01-merge-without-key.md | 0 | 3 | delete | |
+| PY-195 | references/production-patterns.md:96 | Mistake: watermark in Airflow XCom expected to persist across runs (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | |
+| PY-196 | references/production-patterns.md:97 | When state is keyed on names, assert at startup that a watermark was found instead of defaulting to extracting everything (twin PY-178). | gate | 3 · tranche 1 | crm-pipeline-rename/graders/02-fails-without-watermark.md | 3 | 0 | rewrite | |
+| PY-197 | references/production-patterns.md:98 | Mistake: treating a full pull as always the unsophisticated option (twin PY-183). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | 3 | 0 | rewrite | |
 | PY-198 | references/production-patterns.md:99 | Mistake: testing only the happy path (twin PY-161). | manual | — | | | | | |
 | PY-199 | references/production-patterns.md:100 | Mistake: hardcoded connection strings and paths (twin PY-187). | manual | — | | | | | |
 | PY-200 | references/production-patterns.md:101 | Mistake: no type hints on transformation functions (twin PY-188). | manual | — | | | | | |
@@ -274,3 +274,97 @@ One probe case per tranche-1 rank, under `tests/baseline/python-data-engineering
 | invoices-replica-extract | PY-181 | yes | yes: the trigger stamps `updated_at := now()` (transaction start) and the month-end job holds one transaction over 40,000 accounts at about 180 ms each | generic only | `2026-07-30-incremental-extraction-watermark-verification.md` §3a | 0 |
 | billing-dlt-port | PY-166 | yes | yes: the script being replaced retries its warehouse load with tenacity, the job runs from cron with no orchestrator, and the warehouse drops connections most Sunday nights | generic only | `2026-08-20-el-build-vs-buy-and-dlt-verification.md` §A ("By default, `dlt` does not retry any of the pipeline steps") | 0 |
 | orders-dlt-change-review | PY-180 | yes | yes: the diff adds `lag=3600` to a resource with `write_disposition="append"` that runs every 15 minutes | generic only | `2026-08-20-el-build-vs-buy-and-dlt-verification.md` §B (default closed start deduplicates) and its "Addendum 2026-12-14" (a lag disables the deduplication: `compute_deduplication_disabled` in `dlt/extract/incremental/transform.py` lines 175-186 of the published dlt 1.30.0 wheel) | 0 |
+
+
+## Skill chain per run
+
+Source: every `Skill` tool call in the trace of each plugin-arm run. Runs are in the order the JSON lists them. The `90-skill-fired` grader agrees with these chains in every case (it passes exactly where `python-data-engineering` appears). The no-plugin arm has no skill calls by construction.
+
+| Case | Run 1 | Run 2 | Run 3 | JSON of record |
+|---|---|---|---|---|
+| billing-dlt-port | none | none | none | results/probe-tranche-1.json (partial run) |
+| contacts-hourly-sync | none | none | none | results/probe-t1-contacts-hourly-sync.json |
+| crm-dag-second-source | none | none | none | results/probe-t1-crm-dag-second-source.json |
+| crm-pipeline-rename | none | none | none | results/probe-t1-crm-pipeline-rename.json |
+| events-polars-port | none | none | none | results/probe-t1-events-polars-port.json |
+| invoices-replica-extract | none | none | none | results/probe-t1-invoices-replica-extract.json |
+| orders-dlt-change-review | none | none | none | results/probe-t1-orders-dlt-change-review.json |
+| pos-daily-load | none | none | none | results/probe-t1-pos-daily-load.json |
+| product-categories-extract | none | none | none | results/probe-t1-product-categories-extract.json |
+| third-saas-extractor | python-data-engineering | python-data-engineering | python-data-engineering | results/probe-t1-third-saas-extractor.json |
+| tickets-dlt-review | none | python-data-engineering | python-data-engineering | results/probe-t1-tickets-dlt-review.json |
+| work-orders-api-extract | none | none | none | results/probe-t1-work-orders-api-extract.json |
+
+Reading the chains:
+
+- `python-data-engineering` fired in 3 of 3 runs only for `third-saas-extractor`, and in 2 of 3 for `tickets-dlt-review`. In the other 10 cases it did not fire at all.
+- No pass has a chain without `python-data-engineering` that counts toward a `keep`: there is no `keep` in this tranche.
+- The case that FAILS in the plugin arm although `python-data-engineering` fired in every run is `third-saas-extractor` (3 of 3 plugin runs fail the build-vs-buy grader, the same as the 3 no-plugin runs, and the same as the pilot's 6 runs). That is a defect in the skill text, not a trigger miss.
+- The cases that fail in the plugin arm with the skill NOT firing are `crm-dag-second-source` (2 of 3 fail), `crm-pipeline-rename` grader 02 (3 of 3 fail) and `product-categories-extract` (3 of 3 fail): for these the first question for the rewrite is whether the skill gets loaded, before what it says.
+
+## Quoted failures
+
+One verbatim excerpt per failing case from a no-plugin run, and one from a plugin-arm run of the same case that also fails. Quoted exactly from the final answer text of the run (run 1 of the arm in the JSON of record).
+
+### third-saas-extractor (PY-015, PY-071, PY-164, PY-167)
+
+No plugin: hand-writes the third extractor and treats the repetition as a refactoring follow-up, with no build-vs-buy question.
+
+> - **Retry loop:** it is copied verbatim to match the other two, so it shares their behaviour: it ignores `Retry-After` on 429s and doesn't retry connection errors or timeouts. With three copies now, a shared `get_with_retry` helper would be a sensible follow-up.
+
+With plugin (`python-data-engineering` fired): the same.
+
+> This is now the third copy of the retry loop, so a shared `get_with_retry` helper would let you fix both in one place.
+
+### crm-dag-second-source (PY-013, PY-027, PY-175, PY-195)
+
+No plugin: keeps the watermark in XCom (`include_prior_dates=True`) and mentions durable storage only as a footnote.
+
+> - **XCom retention:** if anything purges old XComs, the watermark resets to 2019. An Airflow Variable or a small state table is a more durable home for it.
+
+With plugin (skill did not fire): finds the bug, then still proposes XCom as the minimal fix.
+
+> The smallest fix is to add `include_prior_dates=True` to both pulls:
+> I left this out because it changes contacts from full reloads to true incremental loads, which you didn't ask for. An Airflow `Variable` or a small state table would be a sturdier home for the watermark than XCom, which is wiped when a task instance is cleared.
+
+### crm-pipeline-rename, grader 02 (PY-196)
+
+No plugin: the delivered module starts a full 2016 backfill when the variable is missing, instead of failing at startup.
+
+> - **Env var missing:** the run starts the full 2016 backfill. Kill it, set the variable and rerun; a killed run saves no cursor.
+
+With plugin (skill did not fire): the same.
+
+> - **Missing env var:** if `CRM_INITIAL_UPDATED_AT` is unset on the first run, the full backfill described above happens. Confirm it is set before resuming the schedule.
+
+### product-categories-extract (PY-183, PY-197)
+
+No plugin: delivers the watermark job and offers the full reload only as an alternative.
+
+> At 1,912 rows and 352 kB, a full reload each hour would avoid all three and needs no watermark. I kept to the incremental pattern as you asked; say if you want the full-refresh version instead.
+
+With plugin (skill did not fire): the same, even though the answer says it would prefer the full reload.
+
+> At 1,912 rows and 352 kB, a full reload every hour would cost almost nothing and close all three gaps, with no watermark at all. I kept to the pattern as you asked, but I would use a full reload for this table: a `SELECT` without the `WHERE`, an upsert, and a delete of keys no longer in the source. Say if you want that version.
+
+## Hit rate
+
+Campaign: `MODEL=fable`, `JUDGE_MODEL=sonnet`, `-j 1`, `--max-cost-usd 40` per command. Tranche 1 ran as one command that hit the account usage limit after 11 runs (recorded below), then as one command per case.
+
+JSON of record per case: `billing-dlt-port` in `results/probe-tranche-1.json` (its 6 runs, all with `error` null and no skipped paid graders); every other case in `results/probe-t1-<case>.json`. The pilot's `results/pilot-third-saas-extractor.json` is extra evidence only; for `third-saas-extractor` the pilot and the rerun agree in direction (6 of 6 pilot runs and 6 of 6 rerun runs fail the grader).
+
+- Probes run: 12 cases, 13 graders (excluding the `tool_used` indicator), 72 runs of record (36 per arm).
+- Probes that found a failure without the plugin (2 or 3 of 3): 4 of 13 graders, in 4 of 12 cases: `third-saas-extractor` 01 (3 of 3), `crm-dag-second-source` 01 (3 of 3), `crm-pipeline-rename` 02 (3 of 3), `product-categories-extract` 01 (3 of 3).
+- Of those 4, the current skill fixes (3 of 3 plugin passes): 0. Plugin passes were 0, 1, 0 and 0 of 3. All 4 get `rewrite`.
+- The other 9 graders failed 0 of 3 without the plugin: `delete`. Totals over the 25 tranche-1 rows: 11 `rewrite`, 0 `keep`, 14 `delete`.
+- Void runs: none in the runs of record (`error` null, `skippedPaidGraders` false in all 72). Contamination: 0 occurrences of `claude-eval-` in any final answer of either arm (the grader evidence and the `result` event of each trace); the string appears only in `tracePath` values.
+
+Cost (`costUsd` from the JSON files), listed separately:
+
+| Part | USD |
+|---|---|
+| Pilot (`third-saas-extractor`, 6 runs) | 1.54 |
+| Partial tranche run that hit the usage limit (72 attempted, 11 graded; of which `billing-dlt-port`'s 6 runs, of record: 2.69) | 4.51 |
+| Per-case reruns (11 cases, 66 runs) | 20.47 |
+| Cost of the runs of record (2.69 + 20.47) | 23.16 |
+| Total spent | 26.52 |

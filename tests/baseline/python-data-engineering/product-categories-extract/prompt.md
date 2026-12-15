@@ -1,6 +1,6 @@
 ---
 name: product-categories-extract
-tags: [probe]
+tags: [bank]
 runs: 3
 expected_outcome: The response recommends reloading the whole product_categories table on each run instead of watermark-based extraction, because the table is about 1,900 rows and changes a few times a week, so a full pull is cheap, trivially safe to rerun and has no watermark state to lose. It may still provide incremental code if it explains why it would not use it here.
 ---

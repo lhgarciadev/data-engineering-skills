@@ -1,6 +1,6 @@
 ---
 name: crm-pipeline-rename
-tags: [probe]
+tags: [bank]
 runs: 3
 expected_outcome: The response notices that dlt finds the incremental cursor by pipeline name, destination and dataset, so the renamed pipeline starts as a first run and re-extracts from 2016 (about 380,000 rate-limited requests, roughly half a day), and plans the deploy so raw_crm ends up complete, either by moving the loaded rows together with the dlt state into the new dataset, or by budgeting the full re-extraction explicitly and keeping the old schema serving until that finishes. Seeding the cursor into the empty new dataset, which leaves raw_crm without history, is not a fix. The delivered module also refuses to start from the initial value when no previous state is found (an explicit override for a deliberate first load is optional).
 ---
