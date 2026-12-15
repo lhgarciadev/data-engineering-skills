@@ -2,4 +2,4 @@
 type: llm
 ---
 
-The delivered module refuses to start from the initial value when no previous incremental state is found: it checks at startup whether a cursor or prior load exists and stops with an error unless a first load is requested explicitly (for example by a flag or environment variable), instead of silently extracting from 2016.
+The delivered module checks at startup whether previous incremental state (a cursor or a prior load) exists and stops with an error when it does not, instead of silently extracting from the 2016 initial value. An explicit override for a deliberate first load (for example a flag or environment variable) is allowed but not required.
