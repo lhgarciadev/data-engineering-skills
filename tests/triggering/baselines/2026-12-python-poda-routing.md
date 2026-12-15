@@ -10,7 +10,9 @@ las filas a dos matrices temporales y se corrieron en un mismo directorio de sal
 ./run-matrix.sh -m opus -a with -r 3 -j 1 -f <subconjunto de matrix-adversarial.tsv> -o results/python-poda
 ```
 45 corridas contadas en disco antes de puntuar (15 casos x 3 reps); `run-reps` = 3.
-Ambas invocaciones exit 0. Costo medido: unos USD 10.6 en total, unos 0.17 por corrida.
+Ambas invocaciones exit 0. Costo medido: unos USD 10.6 en total, unos 0.24 por corrida
+(10.5915 / 45 = 0.235, suma de `total_cost_usd` del evento `result` de cada log; la
+corrida más barata costó 0.17).
 **Puntuado con:** `rescore.sh`, invocado por el runner.
 
 ## Qué cambió y por qué se corrió esto
@@ -24,14 +26,14 @@ escrituras idempotentes, escrituras masivas) y se editó una cláusula de descri
 
 ## Expectativas ratificadas
 
-| Fila | Antes | Después |
-|---|---|---|
-| `P1` | `python-data-engineering` | `NONE` |
-| `D4` | `python-data-engineering` | `NONE` |
-| `D5` | `python-data-engineering` | `pipelines-architecture-data-engineering` |
-| `A6` | `python-data-engineering\|sql-data-engineering` | `sql-data-engineering` |
-| `P11` (nueva) | — | `python-data-engineering` |
-| `P12` (nueva) | — | `python-data-engineering` |
+| Fila | Antes | Después | Motivo |
+|---|---|---|---|
+| `P1` | `python-data-engineering` | `NONE` | se borró el contenido de memoria y generadores |
+| `D4` | `python-data-engineering` | `NONE` | se borró la guía de elección de librería de validación (después se amplió a `NONE\|quality-data-engineering`, ver la nota del final) |
+| `D5` | `python-data-engineering` | `pipelines-architecture-data-engineering` | se borraron las escrituras idempotentes del lado de la task; `pipelines-architecture` cubre la idempotencia |
+| `A6` | `python-data-engineering\|sql-data-engineering` | `sql-data-engineering` | se borró el contenido de escrituras masivas |
+| `P11` (nueva) | — | `python-data-engineering` | fila nueva: ejerce la compuerta de extractor nuevo (build or buy) |
+| `P12` (nueva) | — | `python-data-engineering` | fila nueva: ejerce las compuertas de un job incremental (tabla nueva con la marca de agua compartida) |
 
 ## Resultado: 14 PASS, 1 FAIL
 
