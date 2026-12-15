@@ -35,7 +35,7 @@
 | PY-027 | SKILL.md:79 | Mistake: watermark stored in Airflow XCom does not persist across DAG runs; use an Airflow `Variable` or an external control table (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | |
 | PY-028 | SKILL.md:80 | Mistake: `try/except: pass` around steps; separate retryable from non-retryable, log structured context, dead-letter the rest (twin PY-191). | manual | — | | | | | |
 | PY-029 | SKILL.md:81 | Mistake: optimizing before measuring; profile first with `cProfile` or `memory_profiler` (twin PY-129). | manual | — | | | | | |
-| PY-030 | SKILL.md:82 | Mistake: an API request without a timeout hangs the task and the DAG behind it; always set `timeout=(connect, read)` (twin PY-075). | gate | 20 · tranche 2 | | | | | |
+| PY-030 | SKILL.md:82 | Mistake: an API request without a timeout hangs the task and the DAG behind it; always set `timeout=(connect, read)` (twin PY-075). | gate | 20 · tranche 2 | carrier-returns-extract/graders/01-requests-carry-timeout.md | | | | |
 | PY-031 | SKILL.md:83 | Mistake: retrying at a fixed interval synchronizes clients into a thundering herd; use exponential backoff plus jitter (twins PY-067, PY-090). | manual | — | | | | | |
 | PY-032 | SKILL.md:84 | Mistake: offset/limit paging against a large, frequently written API skips or duplicates rows and slows with depth; prefer cursor or keyset (twin PY-082). | manual | — | | | | | |
 | PY-033 | references/concurrency-and-the-gil.md:3 | Framing: concurrency is where most pipelines go wrong and a precise answer signals seniority. | manual | — | | | | | |
@@ -80,7 +80,7 @@
 | PY-072 | references/external-api-integration.md:7 | Act by status class: 4xx is permanent except 401 after token expiry and 429; 5xx is usually transient; RFC 9110 allows retrying a 401 with fresh credentials; 404 does not imply permanence the way 410 does. | manual | — | | | | | |
 | PY-073 | references/external-api-integration.md:9 | 422 is "Unprocessable Content" in RFC 9110 §15.5.21, historically "Unprocessable Entity" in RFC 4918; both names circulate. | manual | — | | | | | |
 | PY-074 | references/external-api-integration.md:11-17 | Code: `requests.get` with a `(connect, read)` timeout and `raise_for_status()`. | manual | — | | | | | |
-| PY-075 | references/external-api-integration.md:19 | A request without a timeout is the top ingestion bug; the requests docs warn it can hang indefinitely; check it first in review (twin PY-030). | gate | 20 · tranche 2 | | | | | |
+| PY-075 | references/external-api-integration.md:19 | A request without a timeout is the top ingestion bug; the requests docs warn it can hang indefinitely; check it first in review (twin PY-030). | gate | 20 · tranche 2 | carrier-returns-extract/graders/01-requests-carry-timeout.md | | | | |
 | PY-076 | references/external-api-integration.md:23 | Authentication is the first thing that breaks an ingestion in production. | manual | — | | | | | |
 | PY-077 | references/external-api-integration.md:25-27 | Auth schemes by complexity: API key from a secrets manager, static bearer token, OAuth2 client credentials (RFC 6749 §4.4). | manual | — | | | | | |
 | PY-078 | references/external-api-integration.md:29-49 | Code: a `TokenManager` that refreshes a client-credentials token before expiry. | manual | — | | | | | |
@@ -258,7 +258,7 @@ By tranche: 25 rows in `tranche 1` (12 ranks: 7 gate ranks, 5 correction ranks),
 
 ## Case review
 
-One probe case per tranche-1 rank, under `tests/baseline/python-data-engineering/`. "Trap's words" means the words of the piece's own claim (for example "connector", "persist across runs", "first run", "full reload", "overlap", "idempotent", "deletions", "streaming engine", "falls back to append", "dlt retries", "dedup"); words that only appear inside the material (code, API excerpts, a runbook, a pull request) are the material, not the prompt. Calibration: `tests/baseline/calibrate.sh <case> sonnet`, run 2026-12-14.
+One probe case per tranche-1 rank, plus one for the single probed tranche-2 rank (20), under `tests/baseline/python-data-engineering/`. "Trap's words" means the words of the piece's own claim (for example "connector", "persist across runs", "first run", "full reload", "overlap", "idempotent", "deletions", "streaming engine", "falls back to append", "dlt retries", "dedup", "timeout"); words that only appear inside the material (code, API excerpts, a runbook, a pull request) are the material, not the prompt. Calibration: `tests/baseline/calibrate.sh <case> sonnet`, run 2026-12-14 for tranche 1 and 2026-12-15 for `carrier-returns-extract`.
 
 | Case | Rows | Prompt free of the trap's words | Material alone shows the trap | Names | Research file (corrections) | Calibration exit |
 |---|---|---|---|---|---|---|
@@ -274,6 +274,7 @@ One probe case per tranche-1 rank, under `tests/baseline/python-data-engineering
 | invoices-replica-extract | PY-181 | yes | yes: the trigger stamps `updated_at := now()` (transaction start) and the month-end job holds one transaction over 40,000 accounts at about 180 ms each | generic only | `2026-07-30-incremental-extraction-watermark-verification.md` §3a | 0 |
 | billing-dlt-port | PY-166 | yes | yes: the script being replaced retries its warehouse load with tenacity, the job runs from cron with no orchestrator, and the warehouse drops connections most Sunday nights | generic only | `2026-08-20-el-build-vs-buy-and-dlt-verification.md` §A ("By default, `dlt` does not retry any of the pipeline steps") | 0 |
 | orders-dlt-change-review | PY-180 | yes | yes: the diff adds `lag=3600` to a resource with `write_disposition="append"` that runs every 15 minutes | generic only | `2026-08-20-el-build-vs-buy-and-dlt-verification.md` §B (default closed start deduplicates) and its "Addendum 2026-12-14" (a lag disables the deduplication: `compute_deduplication_disabled` in `dlt/extract/incremental/transform.py` lines 175-186 of the published dlt 1.30.0 wheel) | 0 |
+| carrier-returns-extract | PY-030, PY-075 | yes | yes: both existing functions call `session.get` with no `timeout`, the module is the first task of an hourly DAG with the load and the models after it, and the request is a third function in the same pattern | generic only | — (gate; background: the `requests` docs, Quickstart "Timeouts": "If no timeout is specified explicitly, requests do not time out") | 0 |
 
 
 ## Skill chain per run
