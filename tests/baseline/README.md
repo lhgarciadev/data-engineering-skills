@@ -1,0 +1,75 @@
+# Baseline bench
+
+Cases and tooling that measure what the `dataforge` skills change in an answer.
+Everything here runs through `claude plugin eval` (Claude Code 2.1.347).
+
+Layout, one directory per case:
+
+```
+<case>/
+  prompt.md        # frontmatter: name, tags, runs, expected_outcome; body = the task
+  graders/         # one grader per file: frontmatter `type` plus type options
+  calibration/     # bad.md (near-miss) and good.md, consumed by calibrate.sh
+```
+
+Tooling: `canary/` holds four cases that test the instrument itself.
+`calibrate.sh <case-dir> [judge-model]` proves a case's graders fail
+`calibration/bad.md` and pass `calibration/good.md` (exit 0 only then, exit 1 on
+anything missing, empty, unparsable or unmeasured).
+
+## Verified behaviour
+
+Observed on the canary suite, run with:
+
+```bash
+claude plugin eval . --eval-dir tests/baseline/canary --model haiku --runs 1 \
+  -j 1 --no-publish --max-cost-usd 2 --keep-temp --trust-plugin \
+  --json tests/baseline/canary/results/canary.json
+```
+
+`results/` is gitignored, so each row quotes the observed value. Exit code 1,
+cost about USD 0.015, `partial: false`. Scores: `witness`, `fenced`,
+`echo-good` = 1.0, `echo-bad` = 0 (the intended red).
+
+| # | Question | Answer | Evidence |
+|---|---|---|---|
+| 1 | Does a nested `--eval-dir` resolve, and where do results land? | Yes, with one difference from the plan: each path component must start with a letter or digit, so `_canary` is refused (`--eval-dir must use plain directory names (a letter or digit first, then letters, digits, . _ - @ +); "_canary" is not`). The suite lives in `canary/`. Results land in `<eval-dir>/results/<timestamp>/` (`aggregate-result.json`, `report.html`) and also at the `--json` path. | `Wrote tests/baseline/canary/results/canary.json`; `jq '.cases \| length'` = `4` |
+| 2 | Are both arms present for every case, and under which keys? | Yes. Ablation defaults to with-without when the target is a path that resolves a plugin. | `jq '.cases[].arms \| keys'` = `["with","without"]` for all four; per case `.aggregates` carries `score`, `scoreWithout`, `delta` (all `delta` = 0 here) |
+| 3 | Is each run's final answer text in the JSON? | Partly. Only `llm` graders carry it, in `.cases[].arms.with[0].graders[0].evidence`. `regex` graders do not. For every run the final text is readable in the kept trace: `jq -r 'select(.type=="result") \| .result'` on the file at `.cases[].arms.<arm>[0].tracePath` (that path is under the kept temp dir and is not sealed). | `echo-bad` evidence: `<<<BEGIN\nIdempotency matters ... rely on the scheduler to avoid duplicates.\nEND>>>`; `fenced` trace result: `load_orders_incremental` |
+| 4 | Temp working directory prefix, and does it appear in answers? | `/tmp/claude-eval-<6 random chars>/`; the agent's cwd is `<prefix>/home/cwd`. It did not appear in any of the 8 final answers. `--keep-temp` seals `home/` and `tmp/` (mode 000) and the directory is read-only; `out/trace.jsonl` stays readable. | `init` event: `"cwd":"/tmp/claude-eval-rXeEnS/home/cwd"`; `grep -c claude-eval` over the 8 final answers = 0 |
+| 5 | Is the `tool_used` Skill grader an indicator in a two-arm run? | Yes. It is reported only in the with-arm, `scored: false`, `withOnly: true`, and is not in the without-arm at all. | `fenced` `90-skill-fired`: `{"passed":false,"explanation":"Skill called 0x (expected 1..∞)","withOnly":true,"scored":false}`; score stays 1.0 |
+| 6 | Did the judge fail `echo-bad` and pass `echo-good`? | Yes, with the default judge (haiku), 3 of 3 votes each. | `echo-bad`: `"judge votes: FAIL FAIL FAIL"`, `passed: false`; `echo-good`: `passed: true` |
+
+Other facts that later tasks rely on:
+
+- `regex` supports `match: not_contains` natively, so `witness` uses
+  `pattern: 'superpowers'` with `match: not_contains` (no lookahead needed).
+  Its explanation reads `pattern absent as expected`.
+- The runs are hermetic for user configuration, but the harness still ships its
+  own built-in skills (for example `dataviz`, `code-review`, `loop`). The `witness`
+  answer in the plugin arm lists the ten `dataforge:*` skills plus those built-ins;
+  in the without arm only the built-ins. The `init` event lists them under `skills`.
+- `--eval-dir` also rejects a leading dot, so `calibrate.sh` runs its scratch
+  cases under `tests/baseline/calibration-run/` (gitignored, removed on exit unless
+  `CAL_KEEP=1`), not under `.calibration-tmp/`.
+- `--max-cost-usd` exits 2 when hit; a below-threshold case exits 1. `calibrate.sh`
+  therefore reads the JSON, never the exit code, and requires `partial: false`.
+- Passing an unknown `--judge-model` does not error: the `llm` grader just fails.
+  `calibrate.sh` still exits 1 because the good answer then fails.
+- `fenced` carries a `90-skill-fired` grader only to exercise row 5; it never fires
+  there and is excluded from the score.
+
+## Campaign parameters
+
+Read by every later task. The values marked pending are supplied at Checkpoint A.
+
+```
+MODEL=pending Checkpoint A
+SMALL_MODEL=pending Checkpoint A
+JUDGE_MODEL=pending Checkpoint A
+MAX_COST_USD=pending Checkpoint A
+TEMP_PREFIX=/tmp/claude-eval-
+```
+
+Every eval command runs with `-j 1`, `--no-publish`, an explicit `--model` and
+`--max-cost-usd`. Never raise `-j`: parallel runs exhaust memory on this machine.
