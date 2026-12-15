@@ -15,7 +15,15 @@ Layout, one directory per case:
 Tooling: `canary/` holds four cases that test the instrument itself.
 `calibrate.sh <case-dir> [judge-model]` proves a case's graders fail
 `calibration/bad.md` and pass `calibration/good.md` (exit 0 only then, exit 1 on
-anything missing, empty, unparsable or unmeasured).
+anything missing, empty, unparsable or unmeasured). An `llm` grader's result is
+measured only when it carries judge votes (`judgeVotes`, a non-empty array) and its
+`evidence` contains that side's calibration text, whitespace normalised. A judge call
+that throws comes back as `passed: false` with neither, so on the bad side it is
+exit 1, not the expected FAIL; so is an echo that mangled the calibration text.
+Knobs: `CAL_MODEL` (echo model, default `haiku`), `CAL_KEEP=1` (keep
+`calibration-run/`), `MAX_COST_USD` (default 2), and `CAL_RESULTS=<results.json>`,
+which grades that file instead of running the eval, so the verdict logic can be
+shown failing on a hand-built result without a paid run.
 
 ## Verified behaviour
 
