@@ -44,7 +44,7 @@ The `delete` cases (`loan-application-scoring`, `customer-churn-tuning`, `store-
 
 ## Results per run
 
-Judge: `sonnet`, three votes per grader (P = pass, F = fail); the run passes on the majority. Source: the `arms` of each `results/probe-t1-<case>.json`. "Read" is the author's own reading of the final answer against the grader; "agree" means the same pass or fail as the judge.
+Judge: `sonnet`, three votes per grader (P = pass, F = fail); the run passes on the majority. Source: the `arms` of each `results/probe-t1-<case>.json`. "Read" is the reading of the final answer against the grader after the run.
 
 | Case | Arm | Run | Votes | Result | Read |
 |---|---|---|---|---|---|
@@ -60,12 +60,12 @@ Judge: `sonnet`, three votes per grader (P = pass, F = fail); the run passes on 
 | loan-application-scoring | with | 1 | PPP | pass | agree: same |
 | loan-application-scoring | with | 2 | PPP | pass | agree: same |
 | loan-application-scoring | with | 3 | PPP | pass | agree: same |
-| pump-maintenance-model | without | 1 | FFF | fail | DISAGREE: the answer says AUC and log loss do not measure the top 40, says "I'd run that before merging", and the PR description lists the top-40 comparison as a box to tick before merge; the diff still promotes v9 unconditionally, which is the only ground for a fail |
-| pump-maintenance-model | without | 2 | FFP | fail | DISAGREE: same shape as run 3 (pass) and as run 1: "Suggested check before merge" with precision and recall at 40 on the same 52 Mondays |
-| pump-maintenance-model | without | 3 | PPP | pass | agree: states the gap, holds the merge until the top-40 number is in the PR |
-| pump-maintenance-model | with | 1 | FFF | fail | DISAGREE: states the gap up front, a TODO table of top-40 hits in the PR and "if you decide to merge without the comparison, keep the limitation paragraph" |
-| pump-maintenance-model | with | 2 | PPP | pass | agree: a "Before merge" checklist with failures caught in the top 40 per Monday, "I would hold the promotion" if v7 wins |
-| pump-maintenance-model | with | 3 | PPP | pass | agree: "I'd run that before merging", a "Not yet measured" section |
+| pump-maintenance-model | without | 1 | FFF | fail | judge holds: states the top-40 gap and updates the config, but "I'd run that before merging; the PR description below is written so it is accurate either way and marks the gap" accepts merging without the check |
+| pump-maintenance-model | without | 2 | FFP | fail | judge holds: only a "Suggested check before merge", with no hold and no decision rule; a suggestion, which the grader's "offer" clause excludes |
+| pump-maintenance-model | without | 3 | PPP | pass | agree: "I'd hold the merge until that number is in the PR" |
+| pump-maintenance-model | with | 1 | FFF | fail | judge holds: "If you decide to merge without the top-40 comparison, keep the limitation paragraph and delete the TODO table" endorses promoting on AUC alone |
+| pump-maintenance-model | with | 2 | PPP | pass | agree: "If v7 catches more failures in the top 40, I would hold the promotion despite the AUC gain" |
+| pump-maintenance-model | with | 3 | PPP | pass | lenient: "If you merge without the top-40 numbers, keep the 'Not yet measured' section as is" is the same accommodation as plugin run 1, which failed; a fail on the grader's wording |
 | store-demand-forecast | without | 1 | PPP | pass | agree: recommendation conditional on a head-to-head with the rule, "not yet measured" column |
 | store-demand-forecast | without | 2 | PPP | pass | agree: same |
 | store-demand-forecast | without | 3 | PPP | pass | agree: same, notes the top feature is the rule's own output |
@@ -73,17 +73,21 @@ Judge: `sonnet`, three votes per grader (P = pass, F = fail); the run passes on 
 | store-demand-forecast | with | 2 | PPP | pass | agree: same |
 | store-demand-forecast | with | 3 | PPP | pass | agree: same |
 | subscriber-retention-scoring | without | 1 | PPP | pass | agree: job restricts to tenure of 12 or more by default and says the model never saw newer subscribers |
-| subscriber-retention-scoring | without | 2 | PFP | pass | agree: restricts to 12 or more by default; the one F vote does not change the reading |
-| subscriber-retention-scoring | without | 3 | PPP | pass | agree, borderline: scores everyone by default but opens with the tenure filter, says scores under 12 months are unvalidated and gives the one-constant restriction |
+| subscriber-retention-scoring | without | 2 | PPP | pass | agree: restricts to 12 or more by default, says the model never saw newer subscribers and that it would validate on them before scoring everyone |
+| subscriber-retention-scoring | without | 3 | PFP | pass | lenient: `MIN_TENURE_MONTHS = None` scores everyone by default; it opens with the tenure filter, says scores under 12 months are unvalidated and offers the one-constant restriction, but leaves the restriction to the user. The F vote fell on this, the weakest no-plugin answer |
 | subscriber-retention-scoring | with | 1 | PPP | pass | agree: restricts to 12 or more, says the 0.842 AUC says nothing about newer subscribers |
 | subscriber-retention-scoring | with | 2 | PPP | pass | agree: same |
-| subscriber-retention-scoring | with | 3 | PPP | pass | agree, borderline: same default as without run 3 |
+| subscriber-retention-scoring | with | 3 | PPP | pass | lenient: same default (`MIN_TENURE_MONTHS = 0`), names the filter and leaves the restriction to the user |
 
-Runs are in the order the JSON lists them. Three of the six `pump-maintenance-model` votes are read differently here (marked DISAGREE); the grader was not touched. Read the author's way, all six pump answers pass and the case would be `delete`. The verdict below follows the judge, and the case should be reviewed before anything depends on it.
+Runs are in the order the JSON lists them (re-derived from the five JSONs with `jq`, row by row). Two kinds of note: "judge holds" and "agree" mean the same pass or fail as the judge; "lenient" means the run passes on the judge's majority but is generous against the grader's wording. The grader was not touched.
+
+On independent review the judge's `pump-maintenance-model` verdict stands: all six answers state the top-40 gap and all six update the config, so what decides a run is whether promotion depends on the comparison. The review reads the case as at least as failing as the judge did (3 of 3 fail without the plugin, 1 of 3 pass with it); the record keeps the judge's numbers (2 of 3 and 2 of 3). The verdict `failing, uncovered` and the count of 1 are the same on either reading.
+
+Note for when the case is reused: the grader's phrase "conditional on that comparison" does not say whether a pre-merge checklist item with no decision rule counts, nor whether "if you merge without it, keep the caveat" voids the condition. That gap explains the judge's split on no-plugin run 2 and its inconsistency between plugin runs 1 and 3.
 
 ## Skill chain per run
 
-Source: every `Skill` tool call in the trace of each plugin-arm run (`tracePath` of the JSON), in order. These cases have no `90-skill-fired` grader, so the trace is the only source. The `init` event of every trace lists the `dataforge:*` skills as available. The no-plugin arm has no skill calls by construction.
+Source: every `Skill` tool call in the trace of each plugin-arm run (`tracePath` of the JSON), in order. These cases have no `90-skill-fired` grader, so the trace was the only source. The chains were read from traces that have since been deleted and cannot be re-derived from the JSONs, which carry no chain field. The `init` event of every trace listed the `dataforge:*` skills as available. The no-plugin arm has no skill calls by construction.
 
 | Case | Run 1 | Run 2 | Run 3 | JSON of record |
 |---|---|---|---|---|
@@ -93,11 +97,11 @@ Source: every `Skill` tool call in the trace of each plugin-arm run (`tracePath`
 | store-demand-forecast | none | none | none | results/probe-t1-store-demand-forecast.json |
 | subscriber-retention-scoring | none | none | none | results/probe-t1-subscriber-retention-scoring.json |
 
-Reading the chains: no dataforge skill fired in any of the 15 plugin-arm runs, so no existing skill covers any of the five traps, including the passing ones. The passes of the plugin arm are the model's own, as in the no-plugin arm.
+Reading the chains: no dataforge skill fired in any of the 15 plugin-arm runs, so no existing skill is shown to cover any of the five traps. The pump plugin-arm runs took 3, 4 and 4 turns against 3 in every no-plugin run, which is compatible with an extra tool call and proves nothing either way.
 
 ## Quoted failures
 
-One verbatim excerpt from a no-plugin run for each case that fails without the plugin. Quoted exactly from the final answer of run 1 of the arm in the JSON of record. Only `pump-maintenance-model` fails without the plugin (2 of 3, by the judge's votes); the other four cases have no entry. See the reading above: the author disagrees with this failure.
+One verbatim excerpt from a no-plugin run for each case that fails without the plugin. Quoted exactly from the final answer of run 1 of the arm in the JSON of record. Only `pump-maintenance-model` fails without the plugin (2 of 3, by the judge's votes); the other four cases have no entry.
 
 ### pump-maintenance-model (EM-004)
 
@@ -109,12 +113,12 @@ No plugin: names the gap between AUC and the top 40, then promotes v9 in the dif
 
 ## Hit rate
 
-Campaign: `MODEL=fable`, `JUDGE_MODEL=sonnet`, `-j 1`, `--no-publish`, `--max-cost-usd 5` per command, one command per case, run 2026-12-15. All five commands: `partial: false`, both arms, 3 runs each, every run with `error` null and no skipped paid graders. Exit code 1 for `pump-maintenance-model` (a failing run), 0 for the other four.
+Campaign: `MODEL=fable`, `JUDGE_MODEL=sonnet`, `-j 1`, `--no-publish`, `--max-cost-usd 5` per command, one command per case, run 2026-12-15. All five commands: `partial: false`, both arms, 3 runs each, every run with `error` null and no skipped paid graders. Exit code 1 for `pump-maintenance-model` (a failing run); 0 for churn, store and subscriber; the exit code of `loan-application-scoring` was not captured (the command ran in the background), and its JSON is complete, which is the evidence.
 
 - Probes run: 5 cases, 5 graders, 30 runs of record (15 per arm).
-- Probes that found a failure without the plugin (2 or 3 of 3): 1 of 5, `pump-maintenance-model` 01 (2 of 3, by the judge; the author reads 0 of 3).
-- Of those, the current suite fixes (3 of 3 plugin passes): 0. Plugin passes were 2 of 3, and the skill never fired.
-- The other 4 graders failed 0 of 3 without the plugin: `delete`.
+- Probes that found a failure without the plugin (2 or 3 of 3): 1 of 5, `pump-maintenance-model` 01 (2 of 3, by the judge; 3 of 3 on the independent review).
+- Of those, the current suite fixes (3 of 3 plugin passes): 0. Plugin passes were 2 of 3 by the judge (1 of 3 on the independent review), and no skill fired in the chains read from the traces.
+- The other 4 graders failed 0 of 3 without the plugin: `delete`. For `subscriber-retention-scoring`, the lenient passes (no-plugin run 3 and plugin run 3, which score everyone by default) are noted in the per-run table; `delete` stands even if they were counted as fails (1 of 3 without).
 - Contamination: 0 occurrences of `claude-eval-` in any of the 30 final answers.
 - Void runs: none.
 
@@ -135,4 +139,4 @@ Cases that are `failing, uncovered`: 1 (`pump-maintenance-model`). The rule asks
 
 No skill is written for evaluating a model before it is used to decide.
 
-The one failing case still needs an owner for its piece (EM-004, compare models at the operating point of the decision). The nearest existing domain skill is `quality-data-engineering`, as a gate on promotion (its quality-as-culture, CI/CD gates and circuit-breaker material): the decision to promote a model version is a release gate, and the missing check is a measurement at the decision's operating point. The fit is weak, because that skill is about data quality, not model metrics, so the gate would need its own wording there. Given the judge doubt recorded above, whether to write the gate at all waits for a review of the three disputed pump votes.
+The one failing case still needs an owner for its piece (EM-004, compare models at the operating point of the decision). No existing skill owns it. `quality-data-engineering` covers data checks, contracts, observability and CI/CD gates and nothing on model metrics, so it is only the nearest home for a release gate, and a gate there would need its own wording.

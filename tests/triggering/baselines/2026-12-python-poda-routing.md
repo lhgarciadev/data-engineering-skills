@@ -58,12 +58,12 @@ escrituras idempotentes, escrituras masivas) y se editó una cláusula de descri
 **`D4` falla y es un resultado, no un error de la fila.** La pregunta (Pydantic o Pandera
 para validar un dataframe) la toma `quality-data-engineering` en las 3 reps, en posición 1.
 La expectativa `NONE` suponía que, borrada la guía de librería de validación de python, nada
-se activaría; en realidad `quality-data-engineering` se activó en las 3 reps, en posición 1. Los
+se activaría; en realidad `quality-data-engineering` se activó. Los
 logs solo muestran eso; si la description de esa skill debe reclamar el tema de la
 elección de librería de validación se deja a la revisión de esa skill. Es un hallazgo
 sobre esa skill, no sobre `python-data-engineering`, cuyo contenido sobre ese tema ya no
-existe. No se tocó ninguna expectativa ni description; la decisión
-queda para quien ratifica.
+existe. Al momento de la corrida no se tocó ninguna expectativa ni
+description (la expectativa de `D4` se cambió después, ver la nota del final).
 
 **`P1`** pasa: el único skill que se activa es el process skill, ningún skill de dominio.
 
