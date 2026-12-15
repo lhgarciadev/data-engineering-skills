@@ -35,7 +35,7 @@
 | PY-027 | SKILL.md:79 | Mistake: watermark stored in Airflow XCom does not persist across DAG runs; use an Airflow `Variable` or an external control table (twin PY-175). | gate | 2 · tranche 1 | | | | | |
 | PY-028 | SKILL.md:80 | Mistake: `try/except: pass` around steps; separate retryable from non-retryable, log structured context, dead-letter the rest (twin PY-191). | manual | — | | | | | |
 | PY-029 | SKILL.md:81 | Mistake: optimizing before measuring; profile first with `cProfile` or `memory_profiler` (twin PY-129). | manual | — | | | | | |
-| PY-030 | SKILL.md:82 | Mistake: an API request without a timeout hangs the task and the DAG behind it; always set `timeout=(connect, read)` (twin PY-075). | manual | — | | | | | |
+| PY-030 | SKILL.md:82 | Mistake: an API request without a timeout hangs the task and the DAG behind it; always set `timeout=(connect, read)` (twin PY-075). | gate | 20 · tranche 2 | | | | | |
 | PY-031 | SKILL.md:83 | Mistake: retrying at a fixed interval synchronizes clients into a thundering herd; use exponential backoff plus jitter (twins PY-067, PY-090). | manual | — | | | | | |
 | PY-032 | SKILL.md:84 | Mistake: offset/limit paging against a large, frequently written API skips or duplicates rows and slows with depth; prefer cursor or keyset (twin PY-082). | manual | — | | | | | |
 | PY-033 | references/concurrency-and-the-gil.md:3 | Framing: concurrency is where most pipelines go wrong and a precise answer signals seniority. | manual | — | | | | | |
@@ -80,7 +80,7 @@
 | PY-072 | references/external-api-integration.md:7 | Act by status class: 4xx is permanent except 401 after token expiry and 429; 5xx is usually transient; RFC 9110 allows retrying a 401 with fresh credentials; 404 does not imply permanence the way 410 does. | manual | — | | | | | |
 | PY-073 | references/external-api-integration.md:9 | 422 is "Unprocessable Content" in RFC 9110 §15.5.21, historically "Unprocessable Entity" in RFC 4918; both names circulate. | manual | — | | | | | |
 | PY-074 | references/external-api-integration.md:11-17 | Code: `requests.get` with a `(connect, read)` timeout and `raise_for_status()`. | manual | — | | | | | |
-| PY-075 | references/external-api-integration.md:19 | A request without a timeout is the top ingestion bug; the requests docs warn it can hang indefinitely; check it first in review (twin PY-030). | manual | — | | | | | |
+| PY-075 | references/external-api-integration.md:19 | A request without a timeout is the top ingestion bug; the requests docs warn it can hang indefinitely; check it first in review (twin PY-030). | gate | 20 · tranche 2 | | | | | |
 | PY-076 | references/external-api-integration.md:23 | Authentication is the first thing that breaks an ingestion in production. | manual | — | | | | | |
 | PY-077 | references/external-api-integration.md:25-27 | Auth schemes by complexity: API key from a secrets manager, static bearer token, OAuth2 client credentials (RFC 6749 §4.4). | manual | — | | | | | |
 | PY-078 | references/external-api-integration.md:29-49 | Code: a `TokenManager` that refreshes a client-credentials token before expiry. | manual | — | | | | | |
@@ -209,7 +209,7 @@
 
 ## Classification notes
 
-Every `gate` and `correction` row: what a competent model would plausibly get wrong without it. Probe groups follow the brief: ranks 1-7 are gates, ranks 8-17 are corrections with a verification file under `docs/superpowers/research/`, ranks 18-19 are corrections without one.
+Every `gate` and `correction` row: what a competent model would plausibly get wrong without it. Probe groups follow the brief: ranks 1-7 are gates, ranks 8-17 are corrections with a verification file under `docs/superpowers/research/`, ranks 18-19 are corrections without one. Rank 20 is a gate promoted in review and placed at the tail of tranche 2 so tranche 1 stays as ranked.
 
 Pointers: rows marked `Pointer.` in `Claim` are also pointers in the spec's sense (§4). Their class here is the class of the claim they carry; whether the pointer line survives depends on its target keeping a gate or correction, not on a probe.
 
@@ -247,9 +247,11 @@ Pointers: rows marked `Pointer.` in `Claim` are also pointers in the spec's sens
 - PY-035 (rank 18, correction): the model recommends a thread pool over DataFrame chunks whose work is `.apply()` with a Python callable, expecting a parallel speedup because "pandas releases the GIL".
 - PY-043 (rank 18, correction): twin of PY-035; same failure.
 - PY-051 (rank 19, correction): the model writes `import pandera as pa` for the pandas API. Not verified against the published package in this task.
+- PY-075 (rank 20, gate): asked for an extractor from an API spec that says nothing about timeouts, the model emits `requests.get(url)` with no `timeout`; `requests` has no default, so a stalled server hangs the task and the DAG behind it.
+- PY-030 (rank 20, gate): twin of PY-075; same failure.
 
 ## Summary
 
-Rows: 200. By class: 166 `manual`, 19 `gate`, 15 `correction`.
+Rows: 200. By class: 164 `manual`, 21 `gate`, 15 `correction`.
 
-By tranche: 25 rows in `tranche 1` (12 ranks: 7 gate ranks, 5 correction ranks), 9 rows in `tranche 2` (7 ranks), 0 rows `not probed`. The 166 `manual` rows are not candidates.
+By tranche: 25 rows in `tranche 1` (12 ranks: 7 gate ranks, 5 correction ranks), 11 rows in `tranche 2` (8 ranks: 1 gate rank, 7 correction ranks), 0 rows `not probed`. The 164 `manual` rows are not candidates.
