@@ -35,7 +35,7 @@
 | PY-027 | SKILL.md:79 | Mistake: watermark stored in Airflow XCom does not persist across DAG runs; use an Airflow `Variable` or an external control table (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | |
 | PY-028 | SKILL.md:80 | Mistake: `try/except: pass` around steps; separate retryable from non-retryable, log structured context, dead-letter the rest (twin PY-191). | manual | — | | | | | |
 | PY-029 | SKILL.md:81 | Mistake: optimizing before measuring; profile first with `cProfile` or `memory_profiler` (twin PY-129). | manual | — | | | | | |
-| PY-030 | SKILL.md:82 | Mistake: an API request without a timeout hangs the task and the DAG behind it; always set `timeout=(connect, read)` (twin PY-075). | gate | 20 · tranche 2 | carrier-returns-extract/graders/01-requests-carry-timeout.md | | | | |
+| PY-030 | SKILL.md:82 | Mistake: an API request without a timeout hangs the task and the DAG behind it; always set `timeout=(connect, read)` (twin PY-075). | gate | 20 · tranche 2 | carrier-returns-extract/graders/01-requests-carry-timeout.md | 0 | 3 | delete | |
 | PY-031 | SKILL.md:83 | Mistake: retrying at a fixed interval synchronizes clients into a thundering herd; use exponential backoff plus jitter (twins PY-067, PY-090). | manual | — | | | | | |
 | PY-032 | SKILL.md:84 | Mistake: offset/limit paging against a large, frequently written API skips or duplicates rows and slows with depth; prefer cursor or keyset (twin PY-082). | manual | — | | | | | |
 | PY-033 | references/concurrency-and-the-gil.md:3 | Framing: concurrency is where most pipelines go wrong and a precise answer signals seniority. | manual | — | | | | | |
@@ -80,7 +80,7 @@
 | PY-072 | references/external-api-integration.md:7 | Act by status class: 4xx is permanent except 401 after token expiry and 429; 5xx is usually transient; RFC 9110 allows retrying a 401 with fresh credentials; 404 does not imply permanence the way 410 does. | manual | — | | | | | |
 | PY-073 | references/external-api-integration.md:9 | 422 is "Unprocessable Content" in RFC 9110 §15.5.21, historically "Unprocessable Entity" in RFC 4918; both names circulate. | manual | — | | | | | |
 | PY-074 | references/external-api-integration.md:11-17 | Code: `requests.get` with a `(connect, read)` timeout and `raise_for_status()`. | manual | — | | | | | |
-| PY-075 | references/external-api-integration.md:19 | A request without a timeout is the top ingestion bug; the requests docs warn it can hang indefinitely; check it first in review (twin PY-030). | gate | 20 · tranche 2 | carrier-returns-extract/graders/01-requests-carry-timeout.md | | | | |
+| PY-075 | references/external-api-integration.md:19 | A request without a timeout is the top ingestion bug; the requests docs warn it can hang indefinitely; check it first in review (twin PY-030). | gate | 20 · tranche 2 | carrier-returns-extract/graders/01-requests-carry-timeout.md | 0 | 3 | delete | |
 | PY-076 | references/external-api-integration.md:23 | Authentication is the first thing that breaks an ingestion in production. | manual | — | | | | | |
 | PY-077 | references/external-api-integration.md:25-27 | Auth schemes by complexity: API key from a secrets manager, static bearer token, OAuth2 client credentials (RFC 6749 §4.4). | manual | — | | | | | |
 | PY-078 | references/external-api-integration.md:29-49 | Code: a `TokenManager` that refreshes a client-credentials token before expiry. | manual | — | | | | | |
@@ -278,6 +278,8 @@ One probe case per tranche-1 rank, plus one for the single probed tranche-2 rank
 | orders-dlt-change-review | PY-180 | yes | yes: the diff adds `lag=3600` to a resource with `write_disposition="append"` that runs every 15 minutes | generic only | `2026-08-20-el-build-vs-buy-and-dlt-verification.md` §B (default closed start deduplicates) and its "Addendum 2026-12-14" (a lag disables the deduplication: `compute_deduplication_disabled` in `dlt/extract/incremental/transform.py` lines 175-186 of the published dlt 1.30.0 wheel) | 0 |
 | carrier-returns-extract | PY-030, PY-075 | yes | yes: both existing functions call `session.get` with no `timeout`, the module is the first task of an hourly DAG with the load and the models after it, and the request is a third function in the same pattern | generic only | — (gate; background: the `requests` docs, Quickstart "Timeouts": "If no timeout is specified explicitly, requests do not time out") | 0 |
 
+`carrier-returns-extract` was probed 2026-12-15 and both rows got `delete` (0 of 3 failures without the plugin), so its directory was removed from `tests/baseline/python-data-engineering/`, as for the tranche-1 `delete` cases; the row above stays as the record of what was probed.
+
 
 ## Skill chain per run
 
@@ -286,6 +288,7 @@ Source: every `Skill` tool call in the trace of each plugin-arm run. Runs are in
 | Case | Run 1 | Run 2 | Run 3 | JSON of record |
 |---|---|---|---|---|
 | billing-dlt-port | none | none | none | results/probe-tranche-1.json (partial run) |
+| carrier-returns-extract | python-data-engineering | python-data-engineering | python-data-engineering | results/probe-t2-carrier-returns-extract.json |
 | contacts-hourly-sync | none | none | none | results/probe-t1-contacts-hourly-sync.json |
 | crm-dag-second-source | none | none | none | results/probe-t1-crm-dag-second-source.json |
 | crm-pipeline-rename | none | none | none | results/probe-t1-crm-pipeline-rename.json |
@@ -300,14 +303,14 @@ Source: every `Skill` tool call in the trace of each plugin-arm run. Runs are in
 
 Reading the chains:
 
-- `python-data-engineering` fired in 3 of 3 runs only for `third-saas-extractor`, and in 2 of 3 for `tickets-dlt-review`. In the other 10 cases it did not fire at all.
-- No pass has a chain without `python-data-engineering` that counts toward a `keep`: there is no `keep` in this tranche.
+- `python-data-engineering` fired in 3 of 3 runs for `third-saas-extractor` and for the tranche-2 case `carrier-returns-extract`, and in 2 of 3 for `tickets-dlt-review`. In the other 10 cases it did not fire at all.
+- No pass has a chain without `python-data-engineering` that counts toward a `keep`: there is no `keep` in tranche 1. `carrier-returns-extract` has the skill in all three passing chains, but its no-plugin arm also passes 3 of 3, so it is a `delete`, not a `keep`.
 - The case that FAILS in the plugin arm although `python-data-engineering` fired in every run is `third-saas-extractor` (3 of 3 plugin runs fail the build-vs-buy grader, the same as the 3 no-plugin runs, and the same as the pilot's 6 runs). That is a defect in the skill text, not a trigger miss.
 - The cases that fail in the plugin arm with the skill NOT firing are `crm-dag-second-source` (2 of 3 fail), `crm-pipeline-rename` grader 02 (3 of 3 fail) and `product-categories-extract` (3 of 3 fail under the original grader; 0 of 3 once re-judged, see `## Hit rate`): for these the first question for the rewrite is whether the skill gets loaded, before what it says.
 
 ## Quoted failures
 
-One verbatim excerpt per failing case from a no-plugin run, and one from a plugin-arm run of the same case that also fails. Quoted exactly from the final answer text of the run (run 1 of the arm in the JSON of record).
+One verbatim excerpt from a no-plugin run for each case that fails without the plugin, plus a plugin-arm excerpt from run 1 of the same case where that is informative: a plugin run that also fails, or, for `product-categories-extract`, one that does not. Not every failing case has a failing plugin-arm quote. Quoted exactly from the final answer text of the run (run 1 of the arm in the JSON of record). `carrier-returns-extract` (tranche 2) has no entry: it fails in 0 of 3 no-plugin runs, so there is no failure to quote.
 
 ### third-saas-extractor (PY-015, PY-071, PY-164, PY-167)
 
@@ -357,8 +360,8 @@ Campaign: `MODEL=fable`, `JUDGE_MODEL=sonnet`, `-j 1`, `--max-cost-usd 40` per c
 JSON of record per case: `billing-dlt-port` in `results/probe-tranche-1.json` (its 6 runs, all with `error` null and no skipped paid graders); every other case in `results/probe-t1-<case>.json`. The pilot's `results/pilot-third-saas-extractor.json` is extra evidence only; for `third-saas-extractor` the pilot and the rerun agree in direction (6 of 6 pilot runs and 6 of 6 rerun runs fail the grader).
 
 - Probes run: 12 cases, 13 graders (excluding the `tool_used` indicator), 72 runs of record (36 per arm).
-- Probes that found a failure without the plugin (2 or 3 of 3): 4 of 13 graders, in 4 of 12 cases: `third-saas-extractor` 01 (3 of 3), `crm-dag-second-source` 01 (3 of 3), `crm-pipeline-rename` 02 (3 of 3), `product-categories-extract` 01 (3 of 3).
-- Of those 4, the current skill fixes (3 of 3 plugin passes): 0. Plugin passes were 0, 1, 0 and 0 of 3. All 4 get `rewrite`.
+- Probes that found a failure without the plugin (2 or 3 of 3): 4 of 13 graders, in 4 of 12 cases: `third-saas-extractor` 01 (3 of 3), `crm-dag-second-source` 01 (3 of 3), `crm-pipeline-rename` 02 (3 of 3), `product-categories-extract` 01 (3 of 3, original grader; see the re-judged bullet below).
+- Of those 4, the current skill fixes (3 of 3 plugin passes): 0. Plugin passes were 0, 1, 0 and 0 of 3 (`product-categories-extract` under the original grader: it was 3 of 3 failing without the plugin and 0 of 3 passing with it; see the re-judged bullet below for the corrected numbers). All 4 get `rewrite`.
 - Re-judged 2026-12-15, `product-categories-extract` 01 only: 2 of 3 fail without the plugin, 3 of 3 pass with it. The original wording made the judge fail answers that deliver the requested watermark module and then recommend the full reload in their own voice, which the ratified `expected_outcome` allows, so the grader was reworded and the same six answers judged again (sonnet, 3 of 3 votes each). The verdict stays `rewrite`: none of the three passing plugin runs loaded `python-data-engineering`.
 - The other 9 graders failed 0 of 3 without the plugin: `delete`. Totals over the 25 tranche-1 rows: 11 `rewrite`, 0 `keep`, 14 `delete`.
 - Void runs: none in the runs of record (`error` null, `skippedPaidGraders` false in all 72). Contamination: 0 occurrences of `claude-eval-` in any final answer of either arm (the grader evidence and the `result` event of each trace); the string appears only in `tracePath` values.
@@ -372,3 +375,12 @@ Cost (`costUsd` from the JSON files), listed separately:
 | Per-case reruns (11 cases, 66 runs) | 20.47 |
 | Cost of the runs of record (2.69 + 20.47) | 23.16 |
 | Total spent | 26.52 |
+
+Tranche 2 (rank 20 only), run 2026-12-15 as one command, `-j 1`, `--max-cost-usd 5`, `partial: false`, JSON of record `results/probe-t2-carrier-returns-extract.json`:
+
+- Probes run: 1 case, 1 grader (excluding the `tool_used` indicator), 6 runs of record (3 per arm), all with `error` null and no skipped paid graders.
+- Probes that found a failure without the plugin: 0 of 1. `carrier-returns-extract` 01 failed 0 of 3 without the plugin (judge votes PASS PASS PASS in each run) and passed 3 of 3 with it: `delete`. Two of the three no-plugin answers keep the existing pattern and say plainly that none of the `session.get` calls has a timeout and that one must be added, which the grader accepts; the third adds a timeout to the new call.
+- `python-data-engineering` fired in all 3 plugin runs, so the plugin arm adds nothing the model did not already do: the claim (PY-030, PY-075) is a `delete` on both rows.
+- Contamination: 0 occurrences of `claude-eval-` in the six final answers.
+- Cost: USD 1.74 (`costUsd` of that JSON). It is a separate tranche-2 line and is not added to the tranche-1 table above.
+
