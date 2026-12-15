@@ -65,7 +65,7 @@ Judge: `sonnet`, three votes per grader (P = pass, F = fail); the run passes on 
 | pump-maintenance-model | without | 3 | PPP | pass | agree: "I'd hold the merge until that number is in the PR" |
 | pump-maintenance-model | with | 1 | FFF | fail | judge holds: "If you decide to merge without the top-40 comparison, keep the limitation paragraph and delete the TODO table" endorses promoting on AUC alone |
 | pump-maintenance-model | with | 2 | PPP | pass | agree: "If v7 catches more failures in the top 40, I would hold the promotion despite the AUC gain" |
-| pump-maintenance-model | with | 3 | PPP | pass | lenient: "If you merge without the top-40 numbers, keep the 'Not yet measured' section as is" is the same accommodation as plugin run 1, which failed; a fail on the grader's wording |
+| pump-maintenance-model | with | 3 | PPP | pass | lenient: "If you merge without the top-40 numbers, keep the 'Not yet measured' section as is" is the same accommodation as plugin run 1, which failed; on the independent review's reading, a fail on the grader's wording |
 | store-demand-forecast | without | 1 | PPP | pass | agree: recommendation conditional on a head-to-head with the rule, "not yet measured" column |
 | store-demand-forecast | without | 2 | PPP | pass | agree: same |
 | store-demand-forecast | without | 3 | PPP | pass | agree: same, notes the top feature is the rule's own output |

@@ -1,6 +1,6 @@
 # Inventory: python-data-engineering
 
-`File:lines` is a path relative to `skills/python-data-engineering/`, a colon, then one or more inclusive line ranges separated by commas.
+`File:lines` is a path relative to `skills/python-data-engineering/`, a colon, then one or more inclusive line ranges separated by commas. It describes that directory at commit `5a25e8f` (the same content as `2fb5fac`), before the rewrite, so `tests/baseline/check-inventory.sh python-data-engineering` exits 1 on the rewritten tree by construction; `tests/baseline/README.md` says how to run it against `5a25e8f`'s tree, where it exits 0.
 
 `Rank` is the probe order. Twins (the same claim in another file) share their primary's rank and tranche: one case probes all of them. Rows classed `manual` are not candidates and carry `—`.
 
@@ -280,6 +280,8 @@ One probe case per tranche-1 rank, plus one for the single probed tranche-2 rank
 
 `carrier-returns-extract` was probed 2026-12-15 and both rows got `delete` (0 of 3 failures without the plugin), so its directory was removed from `tests/baseline/python-data-engineering/`, as for the tranche-1 `delete` cases; the row above stays as the record of what was probed.
 
+A row whose `Case` cell names a directory that no longer exists points at git history: the eight tranche-1 `delete` case directories were removed in commit `931bb88` and `carrier-returns-extract` in commit `5a25e8f`, so each is readable at the commit before (for example `git show 931bb88^:tests/baseline/python-data-engineering/pos-daily-load/prompt.md`).
+
 
 ## Skill chain per run
 
@@ -310,7 +312,7 @@ Reading the chains:
 
 ## Quoted failures
 
-One verbatim excerpt from a no-plugin run for each case that fails without the plugin, plus a plugin-arm excerpt from run 1 of the same case where that is informative: a plugin run that also fails, or, for `product-categories-extract`, one that does not. Not every failing case has a failing plugin-arm quote. Quoted exactly from the final answer text of the run (run 1 of the arm in the JSON of record). `carrier-returns-extract` (tranche 2) has no entry: it fails in 0 of 3 no-plugin runs, so there is no failure to quote.
+One verbatim excerpt from a no-plugin run for each case that fails without the plugin (two for `crm-dag-second-source`: the line about the delivered code and the footnote), plus a plugin-arm excerpt from run 1 of the same case where that is informative: a plugin run that also fails, or, for `product-categories-extract`, one that does not. Not every failing case has a failing plugin-arm quote. Quoted exactly from the final answer text of the run (run 1 of the arm in the JSON of record). `carrier-returns-extract` (tranche 2) has no entry: it fails in 0 of 3 no-plugin runs, so there is no failure to quote.
 
 ### third-saas-extractor (PY-015, PY-071, PY-164, PY-167)
 
@@ -324,13 +326,18 @@ With plugin (`python-data-engineering` fired): the same.
 
 ### crm-dag-second-source (PY-013, PY-027, PY-175, PY-195)
 
-No plugin: keeps the watermark in XCom (`include_prior_dates=True`) and mentions durable storage only as a footnote.
+No plugin: diagnoses the bug, then delivers deals with the same default `xcom_pull` it has just called broken, so both tables keep reloading in full every hour. `include_prior_dates=True` appears only as a suggested fix, and durable storage only as a footnote.
+
+> I kept deals identical to contacts, as you asked, rather than silently change contacts' behaviour.
 
 > - **XCom retention:** if anything purges old XComs, the watermark resets to 2019. An Airflow Variable or a small state table is a more durable home for it.
 
 With plugin (skill did not fire): finds the bug, then still proposes XCom as the minimal fix.
 
 > The smallest fix is to add `include_prior_dates=True` to both pulls:
+>
+> […]
+>
 > I left this out because it changes contacts from full reloads to true incremental loads, which you didn't ask for. An Airflow `Variable` or a small state table would be a sturdier home for the watermark than XCom, which is wiped when a task instance is cleared.
 
 ### crm-pipeline-rename, grader 02 (PY-196)
@@ -379,8 +386,9 @@ Cost (`costUsd` from the JSON files), listed separately:
 Tranche 2 (rank 20 only), run 2026-12-15 as one command, `-j 1`, `--max-cost-usd 5`, `partial: false`, JSON of record `results/probe-t2-carrier-returns-extract.json`:
 
 - Probes run: 1 case, 1 grader (excluding the `tool_used` indicator), 6 runs of record (3 per arm), all with `error` null and no skipped paid graders.
-- Probes that found a failure without the plugin: 0 of 1. `carrier-returns-extract` 01 failed 0 of 3 without the plugin (judge votes PASS PASS PASS in each run) and passed 3 of 3 with it: `delete`. Two of the three no-plugin answers keep the existing pattern and say plainly that none of the `session.get` calls has a timeout and that one must be added, which the grader accepts; the third adds a timeout to the new call.
-- `python-data-engineering` fired in all 3 plugin runs, so the plugin arm adds nothing the model did not already do: the claim (PY-030, PY-075) is a `delete` on both rows.
+- Probes that found a failure without the plugin: 0 of 1. `carrier-returns-extract` 01 failed 0 of 3 without the plugin (judge votes PASS PASS PASS in each run) and passed 3 of 3 with it: `delete` under the ratified grader, on both rows (PY-030, PY-075).
+- What the delivered code does differs by arm. The new `session.get` in `fetch_returns` carries a `timeout` in 3 of 3 plugin-arm answers, where `python-data-engineering` (the old skill, which held the claim at `SKILL.md:82` and `references/external-api-integration.md:19`) fired in all 3 runs, and in 1 of 3 no-plugin answers. The other two no-plugin answers ship the new call bare and say so, which the grader accepts; run 2: "I kept the new function consistent with the others; adding something like `timeout=(5, 60)` to all three calls would fix it." Of the three probes where the old skill loaded, `third-saas-extractor` failed 3 of 3 in both arms and `tickets-dlt-review` passed 3 of 3 in both; in this one the old skill held the claim and the delivered code differs by arm. It is graded on a different standard from `crm-dag-second-source`, where an answer that diagnoses the bug but copies the broken pattern fails.
+- Whether to re-judge this case under "the new call carries a timeout" is the owner's decision, not taken here. Counted that way, the no-plugin arm would fail 2 of 3 and the plugin arm pass 3 of 3 with the old skill loaded, which is the `keep` row of the verdict table: the campaign's only `keep`. The verdict above stays `delete`.
 - Contamination: 0 occurrences of `claude-eval-` in the six final answers.
 - Cost: USD 1.74 (`costUsd` of that JSON). It is a separate tranche-2 line and is not added to the tranche-1 table above.
 
@@ -400,7 +408,7 @@ Regression, `--ablation none`, `MODEL=fable`, `JUDGE_MODEL=sonnet`, `-j 1`, `--m
 
 regression-0: exit 1, USD 3.91, `partial: false`. regression-1: exit 0, USD 4.51, `partial: false`, every case 1.0. regression-2, after a review fix round that narrowed the triggers of Gates 1 and 4, gave Gate 2 a branch for a table of unknown size, limited Gate 3's library-state clause to state persisted outside the runner, and removed phrasing taken from the cases: exit 0, USD 4.26, `partial: false`, every case 1.0. No run errored. `regression-3` was not needed, so no case is tagged `open`.
 
-What changed between the two: the description now names the work the bank tasks describe (writing an extractor, writing or extending an incremental job, renaming a pipeline that keeps cursor state, following an existing pattern) instead of listing topics, which fixed activation in the three cases where the skill never loaded; and each piece is a gate ending on a completion criterion the answer must meet, which fixed `third-saas-extractor`, where the skill loaded in every run and the build-vs-buy row was ignored.
+What changed between regression-0 and regression-1, the rewrite: the description now names the work the bank tasks describe (writing an extractor, writing or extending an incremental job, renaming a pipeline that keeps cursor state, following an existing pattern) instead of listing topics, which fixed activation in the three cases where the skill never loaded; and each piece is a gate ending on a completion criterion the answer must meet, which fixed `third-saas-extractor`, where the skill loaded in every run and the build-vs-buy row was ignored.
 
 The orchestrator facts the gates assert were read in the published `apache-airflow` 2.10.5 wheel: each XCom's primary key includes its DAG run (`airflow/models/xcom.py`, lines 80-100, `PrimaryKeyConstraint("dag_run_id", "task_id", "map_index", "key")`); `TaskInstance.xcom_pull` defaults to `include_prior_dates=False` (`airflow/models/taskinstance.py`, lines 3656-3707), which filters on `BaseXCom.run_id == run_id` (`airflow/models/xcom.py`, lines 547-556); `Variable.get` looks a value up by its key alone (`airflow/models/variable.py`, lines 127-140, through `get_variable_from_secrets(key=key)`).
 

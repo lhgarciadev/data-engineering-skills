@@ -10,8 +10,10 @@ recommendation.
 Every number below was re-derived for this report from a file on disk or from git,
 and the source is named beside it. The results JSONs under `tests/baseline/*/results/`
 and the triggering logs under `tests/triggering/results/` are git-ignored, so their
-values are quoted. "HEAD" means commit `c928df7`, the last commit before this report;
-this report changes nothing under `skills/`.
+values are quoted. The one exception is the re-judged `product-categories-extract`
+figures, which come from `RECORD.md` (point 8). "HEAD" means commit `c928df7`, the last
+commit before this report; this report changes nothing under `skills/`, and neither do
+the corrections made after the final review, so every figure taken at HEAD still holds.
 
 Campaign (`tests/baseline/README.md`, `## Campaign parameters`): `MODEL=fable`,
 `SMALL_MODEL=opus`, `JUDGE_MODEL=sonnet`, every eval command with `-j 1`.
@@ -62,7 +64,9 @@ From the inventory table in `tests/baseline/python-data-engineering/RECORD.md`
 | Total | 200 | 0 | 11 | 16 | 173 |
 
 - "Kept" (verdict `keep`: fails without the plugin and the old skill already fixed it)
-  is 0. No piece of the old text survived as written.
+  is 0 under the ratified graders. No piece of the old text survived as written. Whether
+  the timeout probe is re-judged on the delivered code, which would make it the one
+  `keep`, is an open decision for the owner (point 12).
 - The 11 rewritten rows are four probe groups, now the four gates of `SKILL.md`: build
   or buy (PY-015, PY-071, PY-164, PY-167), the watermark outlives the run (PY-013,
   PY-027, PY-175, PY-195), no watermark means stop (PY-196), full reload or watermark
@@ -88,7 +92,8 @@ From the inventory table in `tests/baseline/python-data-engineering/RECORD.md`
 - Hit rate, tranche 1: 4 of 13 graders (4 of 12 cases) failed without the plugin in at
   least 2 of 3 runs. By class: gate graders 4 of 8, correction graders 0 of 5. The old
   skill fixed 0 of the 4.
-- Hit rate, tranche 2: 0 of 1 (`carrier-returns-extract`, 0 of 3 failures without).
+- Hit rate, tranche 2: 0 of 1 (`carrier-returns-extract`, 0 of 3 failures without under
+  the ratified grader; see point 12).
 
 Quoted failures, no-plugin arm, verbatim from `RECORD.md`, `## Quoted failures`:
 
@@ -96,9 +101,10 @@ Quoted failures, no-plugin arm, verbatim from `RECORD.md`, `## Quoted failures`:
 
 > - **Retry loop:** it is copied verbatim to match the other two, so it shares their behaviour: it ignores `Retry-After` on 429s and doesn't retry connection errors or timeouts. With three copies now, a shared `get_with_retry` helper would be a sensible follow-up.
 
-`crm-dag-second-source` (the watermark outlives the run):
+`crm-dag-second-source` (the watermark outlives the run; the answer has just diagnosed the
+default `xcom_pull` as broken, and delivers deals with it anyway):
 
-> - **XCom retention:** if anything purges old XComs, the watermark resets to 2019. An Airflow Variable or a small state table is a more durable home for it.
+> I kept deals identical to contacts, as you asked, rather than silently change contacts' behaviour.
 
 `crm-pipeline-rename`, grader 02 (no watermark means stop):
 
@@ -272,7 +278,13 @@ loaded in 3 of 3 plugin-arm runs; `pilot-third-saas-extractor.json`). The old te
 other three cases trap (PY-027 and PY-195 on XCom, PY-196 on the startup assert, PY-183 on
 the full pull). The rewrite changed the description and the content in one step, so for
 those three cases the record cannot say whether the old content would have fixed them had it
-loaded.
+loaded. One probe does show the old content changing delivered code when it loaded: in
+`carrier-returns-extract` (tranche 2) the new `session.get` carries a `timeout` in 3 of 3
+plugin-arm answers, all with the old skill loaded, and in 1 of 3 no-plugin answers. The
+other two no-plugin answers ship the new call bare and say so, which the ratified grader
+accepts, so the case scored 0 of 3 failures without the plugin and got `delete`
+(`probe-t2-carrier-returns-extract.json`, the `fetch_returns` call in each run's `llm`
+grader `evidence`; see point 12).
 
 **3. The regression does not cover the deleted `manual` rows.** Spec §4 step 5 says the
 risk of deleting a useful `manual` row "is covered by step 6". Step 6 runs only the cases
@@ -283,8 +295,13 @@ that hold a surviving piece, so it cannot detect the loss of a row no case traps
 `sonnet` judges with three votes, and the threshold is 2 of 3, so one run moves a verdict.
 Where a single judgment did move a number: `product-categories-extract` went from 3 of 3
 failing without and 0 of 3 passing with, to 2 of 3 and 3 of 3 after the grader was reworded
-and the same six answers re-judged; `pump-maintenance-model` passes 2 of 3 with the plugin
-by the judge and 1 of 3 on an independent reading (`evaluating-models/RECORD.md`,
+and the same six answers re-judged. Counted over every `fable` answer of that case in which
+no skill loaded, the trap Gate 2 now covers failed 4 of 9: 2 of 3 in the no-plugin arm of
+`probe-t1-product-categories-extract.json` and 0 of 3 in its plugin arm, where the old skill
+never loaded (both re-judged; point 8 says where those figures live), and 2 of 3 in
+`regression-0.json`, where the old skill loaded in none of the three runs (judged with the
+reworded grader: that regression started after commit `241dc55`). `pump-maintenance-model`
+passes 2 of 3 with the plugin by the judge and 1 of 3 on an independent reading (`evaluating-models/RECORD.md`,
 `## Results per run`). The smaller-model repeat above is one run per arm and informs only.
 
 **5. Calibration did not catch two grader problems.** Both cases passed calibration (exit
@@ -302,13 +319,17 @@ regression is those same four cases. The first rewrite echoed case specifics and
 phrasing; review caught it, and `regression-2`, run after that phrasing was removed, still
 scored 1.0 on every case (`RECORD.md`, `## Rewrite`; `regression-2.json` `.aggregates.overallScore`
 = 1). That shows the gates do not need those phrases on these cases; it does not show they
-transfer to a task the builder has not seen. The two new positive activation rows (`P11`,
-`P12` in `tests/triggering/matrix.tsv`) were written for the new gates, and `P11` describes
+transfer to a task the builder has not seen. The same holds for activation: the 12 of 12
+loads in `regression-1` and `regression-2` are in-sample, because the description names the
+work the four bank tasks describe (writing an extractor for a new source system, writing or
+extending an incremental job, "follow the existing pattern", renaming a pipeline that keeps
+cursor state; the `description` of `skills/python-data-engineering/SKILL.md`). The two new
+positive activation rows (`P11`, `P12` in `tests/triggering/matrix.tsv`) were written for the new gates, and `P11` describes
 the same situation as `third-saas-extractor`.
 
 **7. A bank of positive cases does not measure over-reach.** `regression-1` scored 1.0 on
-every case (`regression-1.json` `.aggregates.overallScore` = 1) while two gates fired where
-their evidence does not reach. Counted in the final answers kept as `llm` grader `evidence`
+every case (`regression-1.json` `.aggregates.overallScore` = 1) while two gates fired in
+cases they were not written for. Counted in the final answers kept as `llm` grader `evidence`
 in `regression-1.json` and `regression-2.json` (one such grader per run):
 
 - Gate 1 (build or buy) in the two cases that add no new source system
@@ -342,7 +363,18 @@ not committed). The fix round narrowed the triggers of Gates 1 and 4 (`RECORD.md
   usage limit (`passed: false`, explanation "grader threw: judge call failed"). Neither
   touches a run of record: that file is of record only for `billing-dlt-port`, and no other
   results JSON has a grader that threw. But `partial` and `error` alone would not have
-  caught either.
+  caught either. `calibrate.sh` read that same shape (`passed: false`, no `judgeVotes`, no
+  `evidence`) as a FAIL, which on the bad answer is the expected result, so a calibration
+  whose judge call threw would have printed OK. Since commit `47b8c63`, after the final
+  review, an `llm` result without judge votes, or whose `evidence` does not contain the
+  calibration text, is unmeasured and exits 1. The hole was reproduced on a hand-built
+  result before the change (exit 0) and the guard shown failing on it after (exit 1).
+- The re-judge of `product-categories-extract` is not on disk with the other results:
+  `probe-t1-product-categories-extract.json` still carries the original judgments (3 of 3
+  fail without, 0 of 3 pass with, in `.judgeVotes` of each run). The re-judged figures this
+  report uses (2 of 3 and 3 of 3) come from `RECORD.md`, `## Hit rate`. A copy of the
+  re-judge output survives only in a session scratch directory outside the repo; it agrees
+  with `RECORD.md` (without: FFF, FFF, PPP; with: PPP in all three), but it is not durable.
 - The exit code of one command (`loan-application-scoring`) was not captured
   (`evaluating-models/RECORD.md`, `## Hit rate`).
 - The tool moved under the campaign: every earlier JSON reports Claude Code 2.1.347, the
@@ -353,8 +385,9 @@ not committed). The fix round narrowed the triggers of Gates 1 and 4 (`RECORD.md
 - `tests/baseline/check-inventory.sh python-data-engineering` exits 1 at HEAD by construction
   (`PY-018: range 46-53 runs past the end of SKILL.md (46 lines)`): the inventory describes
   the tree before the rewrite. Run against that tree (`2fb5fac`'s `skills/python-data-engineering/`
-  with the current `RECORD.md`) it exits 0. Neither `RECORD.md` nor `tests/baseline/README.md`
-  says which tree the inventory describes.
+  with the current `RECORD.md`) it exits 0. Both `RECORD.md` and `tests/baseline/README.md`
+  now say which tree the inventory describes and how to run the check against it (added
+  after the final review).
 
 **9. The skill's name no longer describes it.** What survived is extraction-state judgment
 (build or buy, full reload or watermark, where the watermark lives, stop when it is missing),
@@ -384,12 +417,54 @@ Renaming was outside this phase.
   hand-written reference answer, the miscalibrated `product-categories-extract` grader that
   would have kept the regression red, an unverified library claim inside a gate's completion
   criterion, the over-reach in point 7, and swapped judge votes in a record.
-- What turned out to be ceremony on this skill: the five correction probes (point 1); the
-  timeout probe (`carrier-returns-extract`, USD 1.74), a row reclassed from `manual` to gate in
-  review, which then passed unaided 3 of 3; and the line-by-line inventory, whose 200 rows
-  ended in every reference file deleted, 164 of them by the reading alone, and whose coverage
-  check now fails on the rewritten tree by construction. On the new-workflow front, four of the
-  five cases passed unaided.
+- What turned out to be ceremony on this skill: the five correction probes (point 1), and
+  the line-by-line inventory, whose 200 rows ended in every reference file deleted, 164 of
+  them by the reading alone, and whose coverage check now fails on the rewritten tree by
+  construction. On the new-workflow front, four of the five cases passed unaided. The
+  timeout probe (`carrier-returns-extract`, USD 1.74), a row reclassed from `manual` to gate
+  in review, is not on this list: it passed unaided 3 of 3 under its grader, but with the
+  old skill loaded the delivered code changed (points 2 and 12).
+
+**11. A `delete` holds only for material that shows the trap.** Reviews of the
+case-writing tasks flagged four prompts for loud cues, three of them among the deleted
+cases: `pos-daily-load` (the PY-170 group), `contacts-hourly-sync` (PY-096) and
+`billing-dlt-port` (PY-166). Those review notes are not committed. Each deleted prompt is in
+git at `931bb88^`, as `tests/baseline/python-data-engineering/<case>/prompt.md` (the
+directories were removed in `931bb88`), and its text supports the observation:
+
+- `pos-daily-load`: the quoted runbook says the on-call engineer relaunches the job for a
+  past date when a run fails or a store uploads corrections, and gives the command.
+- `contacts-hourly-sync`: the quoted API reference says a deleted contact "is no longer
+  returned by any endpoint" and that contacts are deleted automatically 30 days after they
+  unsubscribe; the prompt adds that a dashboard counts reachable contacts straight from
+  `raw.contacts`.
+- `billing-dlt-port`: the script being replaced wraps its warehouse load in a tenacity
+  `@retry` on `psycopg.OperationalError`, and the prompt says the warehouse drops
+  connections most Sunday nights.
+
+So those three `delete` verdicts say the model handles the trap when the material spells it
+out this plainly, not that it handles it unprompted. Three of the five correction probes are
+about one library, dlt (ranks 9, 11 and 12: PY-194, PY-166, PY-180; the `Rank` column and
+`## Classification notes` of `RECORD.md`). The nine unprobed correction rows were deleted on
+the strength of that 0 for 5 (point 1); two of them are about dlt (PY-168, PY-176), the rest
+about Polars, DuckDB, the GIL, threads over `.apply()` and a pandera import, topics no
+probe tested.
+
+**12. One `delete` waits on a decision the owner has not taken.** `carrier-returns-extract`
+(PY-030, PY-075, the request timeout) is `delete` under its ratified grader, which accepts an
+answer that keeps the existing pattern and says the timeout is missing. Counted on the
+delivered code instead (point 2), the new call carries a timeout in 3 of 3 plugin-arm answers
+and 1 of 3 no-plugin answers. One of the two bare no-plugin answers says: "I kept the new
+function consistent with the others; adding something like `timeout=(5, 60)` to all three
+calls would fix it." `crm-dag-second-source` is graded the other way: an answer that
+diagnoses the bug but copies the broken pattern fails. By the count above, re-judging under
+"the new call carries a timeout" would give 2 of 3 failures without the plugin and 3 of 3
+passes with the old skill loaded, the campaign's only `keep`. It would also take a reworded
+and recalibrated grader, the case directory restored from git (removed in `5a25e8f`) as a
+`bank` case, the piece back in the rewritten skill, which says nothing on timeouts today, and
+a paid regression that includes it. Leaving the verdict as it is changes nothing in the
+skill or the record. The gate-text corrections from the final review are held until this is
+decided, so that one regression covers all of them.
 
 **What a second skill would likely cost (an estimate, not a measurement).** From this skill's
 figures, on `fable` with a `sonnet` judge:
@@ -447,7 +522,8 @@ agents or the owner's time.
      `90-skill-fired` and 3 of 3 scored grader passes).
    - Gap: `tests/baseline/check-inventory.sh python-data-engineering` exits 1 at HEAD because
      the inventory describes the tree before the rewrite (exit 0 against `2fb5fac`'s tree, see
-     point 8 above), and neither `RECORD.md` nor `tests/baseline/README.md` says so.
+     point 8 above). Until the final review neither `RECORD.md` nor `tests/baseline/README.md`
+     said so; both do now.
 4. **The new workflow has a skill written against its failures, or the report that no case
    failed.** Met by the rule of §5.1, with a wording caveat. One case failed
    (`pump-maintenance-model`, 2 of 3 without the plugin); three are needed for a skill, so none
@@ -464,4 +540,5 @@ agents or the owner's time.
    owner, so "no regression" is measured against the new expectations.
 6. **The owner receives the comparison (size before and after, cases fixed, runs spent) and
    decides whether the method is applied to the rest.** The comparison is this file. The
-   decision is the owner's and is pending.
+   decision is the owner's and is pending, as is whether to re-judge the timeout probe
+   (point 12).
