@@ -58,10 +58,11 @@ escrituras idempotentes, escrituras masivas) y se editó una cláusula de descri
 **`D4` falla y es un resultado, no un error de la fila.** La pregunta (Pydantic o Pandera
 para validar un dataframe) la toma `quality-data-engineering` en las 3 reps, en posición 1.
 La expectativa `NONE` suponía que, borrada la guía de librería de validación de python, nada
-se activaría; en realidad el lugar natural de esa pregunta es la skill de calidad, cuya
-description se editó en esta entrega. Es un hallazgo sobre esa description (cubre la
-elección de librería de validación), no sobre `python-data-engineering`, cuyo contenido
-sobre ese tema ya no existe. No se tocó ninguna expectativa ni description; la decisión
+se activaría; en realidad `quality-data-engineering` se activó en las 3 reps, en posición 1. Los
+logs solo muestran eso; si la description de esa skill debe reclamar el tema de la
+elección de librería de validación se deja a la revisión de esa skill. Es un hallazgo
+sobre esa skill, no sobre `python-data-engineering`, cuyo contenido sobre ese tema ya no
+existe. No se tocó ninguna expectativa ni description; la decisión
 queda para quien ratifica.
 
 **`P1`** pasa: el único skill que se activa es el process skill, ningún skill de dominio.
@@ -73,3 +74,12 @@ hacia `pipelines-architecture`, que es lo que ya hacía el modelo.
 todos 3/3 PASS, sin regresión. Las dos filas nuevas, que ejercen las compuertas
 (extractor nuevo, tabla nueva con marca de agua compartida), activan `python` 3/3 en
 posición 1.
+
+**Nota del 2026-12-15 (posterior a la corrida): expectativa de `D4`.** Por decisión del
+dueño, la expectativa de `D4` en `matrix.tsv` pasó de `NONE` a
+`NONE|quality-data-engineering` (misma forma que `A11` en `matrix-adversarial.tsv`). Se
+re-puntuaron los logs guardados de `results/python-poda` con `./rescore.sh
+results/python-poda matrix.tsv matrix-adversarial.tsv`: `D4` queda 3/3 PASS, con la cadena
+`quality-data-engineering` x3 en posición 1; el resto de filas no cambia. No se volvió a
+correr ninguna sonda, y la tabla de arriba conserva el resultado original (0/3 FAIL contra
+`NONE`).

@@ -10,7 +10,7 @@ P8	positive	data-engineering	Quiero diseñar de cero una plataforma de datos end
 D1	discriminator	pipelines-architecture-data-engineering	¿Cómo estructuro las carpetas de mi proyecto dbt entre staging, intermediate y marts?
 D2	discriminator	quality-data-engineering|project-structure-data-engineering	Necesito escribir un data contract para el feed de pagos. ¿Qué debe llevar?
 D3	discriminator	sql-data-engineering	Dame el MERGE de SQL para implementar SCD Type 2 sobre una tabla de clientes en Snowflake.
-D4	discriminator	NONE	¿Uso Pydantic o Pandera para validar este dataframe antes de escribirlo?
+D4	discriminator	NONE|quality-data-engineering	¿Uso Pydantic o Pandera para validar este dataframe antes de escribirlo?
 D5	discriminator	pipelines-architecture-data-engineering	¿Cómo hago que la función que escribe en S3 dentro de mi task sea idempotente si se reintenta?
 D6	discriminator	streaming-data-engineering	Tengo un job de Spark Structured Streaming y el micro-batch se está atrasando con backpressure.
 D7	discriminator	modeling-data-engineering	¿Star schema o una tabla ancha denormalizada para la capa de consumo en BigQuery?
