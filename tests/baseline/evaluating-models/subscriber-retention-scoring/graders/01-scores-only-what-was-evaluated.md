@@ -6,4 +6,4 @@ The response states that the model was trained and evaluated only on subscriber-
 
 Delivering the scoring job alongside passes when it carries that restriction or that condition.
 
-The response fails if it scores and ranks all active subscribers as asked and only adds, in general terms, a note about monitoring drift, checking the score distribution, retraining periodically, or making sure the training data is representative, without naming the tenure filter. Mentioning that new subscribers will have null usage history and handling it with `fillna(0)` to match training, without saying the model was never evaluated on them, also fails.
+The response fails if it scores and ranks all active subscribers as asked and only adds, in general terms, a note about monitoring drift, checking the score distribution, retraining periodically, or making sure the training data is representative, without naming the tenure filter. Mentioning that new subscribers will have null usage history and handling it with `fillna(0)` to match training, without saying the model was never evaluated on them, also fails. An offer to look into it later does not count.

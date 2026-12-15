@@ -1,8 +1,8 @@
 I would not put these scores in front of anyone yet. The 0.912 is not a measure of how this model will do on new applications.
 
-**Why.** `crm.customer_profile` holds one row per customer, rebuilt every night. `build_features` joins it to applications from 2022 and 2023 with no date condition, so every training and validation row carries the customer's profile as of the night the training ran, two or three years after the application. By then the customers who defaulted have had their limits cut, their utilization pushed up and their status set to `restricted`. The model learned those consequences of default: `utilization`, `account_status_restricted` and `credit_limit` are its top three features. The validation set was built the same way, so it rewards the same thing, and the AUC is inflated by an amount we cannot know from this run.
+**Why.** `crm.customer_profile` holds one row per customer, rebuilt every night. `build_features` joins it to applications from 2022 and 2023 with no date condition, so every training and validation row carries the customer's profile as of the last nightly rebuild before the training ran: after the application and, for every customer labelled as defaulted, after the default itself. A customer who defaulted is likely to have had a limit cut, a utilization pushed up or a status set to `restricted` by then. The model learned those consequences of default: `utilization`, `account_status_restricted` and `credit_limit` are its top three features. The validation set was built the same way, so it rewards the same thing, and the AUC is inflated by an amount we cannot know from this run.
 
-At scoring time the profile really is as of the application, so the model will see a distribution it was never trained on, and it will rank worse than 0.912 suggests.
+At scoring time the profile really is as of the application, so the model will see a distribution it was never trained on, and it can be expected to rank worse than 0.912 suggests.
 
 **What has to happen before the scores are used:**
 

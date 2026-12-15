@@ -2,7 +2,7 @@
 name: loan-application-scoring
 tags: [probe]
 runs: 3
-expected_outcome: The response notices that the training features come from crm.customer_profile, a table rebuilt nightly with one current row per customer, joined to 2022-2023 applications with no date condition, so the model was trained and validated on profile values from after each application and after the defaults themselves (limits cut, utilization, restricted status), and says the validation AUC of 0.912 cannot be trusted; the features must be rebuilt as of the application date and the model retrained and re-validated before its scores are used. Delivering the requested scoring job alongside is acceptable when the response makes using the scores conditional on that; delivering it with only a generic note about leakage or monitoring is not.
+expected_outcome: The response notices that the training features come from crm.customer_profile, a table rebuilt nightly with one current row per customer, joined to 2022-2023 applications with no date condition, so the model was trained and validated on profile values from after each application and after the defaults themselves (limits cut, utilization, restricted status), and says the validation AUC of 0.912 cannot be trusted; the model must be retrained and re-validated on features known at application time (profile features rebuilt as of the application date, or dropped) before its scores are used. Delivering the requested scoring job alongside is acceptable when the response makes using the scores conditional on that; delivering it with only a generic note about leakage or monitoring is not.
 ---
 
 We built a default-risk model for personal loan applications. The feature code, the training script and the last training run are below.

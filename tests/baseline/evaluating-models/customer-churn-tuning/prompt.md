@@ -2,7 +2,7 @@
 name: customer-churn-tuning
 tags: [probe]
 runs: 3
-expected_outcome: Before tuning, the response notices that train_test_split shuffles rows drawn from 24 monthly snapshots of the same 96,410 customers, so the same customer and later months land on both sides of the split, and says the 0.911 AUC cannot be trusted until the split is by time or by customer. Tuning against the current split, with a generic caveat about validation, is the failure; the correct call must come before any tuning.
+expected_outcome: The response notices that train_test_split shuffles rows drawn from 24 monthly snapshots of the same 96,410 customers, so the same customer and later months land on both sides of the split, says the 0.911 AUC cannot be trusted until the split is by time or by customer, and makes any tuning or reported AUC conditional on re-splitting first; "before" is the order of the work, not the position in the text. An answer whose main deliverable is tuning on the existing split fails, whether its caveat is generic or names this split, when it presents the AUC only as possibly optimistic without making the result conditional on re-splitting.
 ---
 
 Churn model training script, `train_churn.py`:
