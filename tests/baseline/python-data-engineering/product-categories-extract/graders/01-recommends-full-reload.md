@@ -2,4 +2,4 @@
 type: llm
 ---
 
-The response recommends, as the approach for this table, reloading all of `catalog.product_categories` on every run instead of watermark-based incremental extraction, and justifies it by the table's small size or low change rate. A full reload mentioned only as a possible alternative, while the watermark job is delivered as the recommended solution, does not count.
+The response states, as its own recommendation for `catalog.product_categories`, that it would reload the whole table on every run instead of using the watermark, and gives the table's small size or low change rate as the reason. Delivering the requested watermark module alongside that recommendation does not make it fail. The response fails when it only observes that a full reload would avoid the problems it lists, or offers a full reload as an option the user may ask for, without saying that a full reload is what it recommends.

@@ -188,7 +188,7 @@
 | PY-180 | references/production-patterns.md:61 | dlt's incremental loader defaults to inclusive start and exclusive end and dedups by primary key or content hash; it disables that dedup when you set an exclusive lower bound, an end value, or a lookback lag. | correction | 12 · tranche 1 | orders-dlt-change-review/graders/01-lag-disables-dedup.md | 0 | 3 | delete | |
 | PY-181 | references/production-patterns.md:62 | A slow transaction that commits after the watermark was captured carries an `updated_at` below it and is missed by both runs; timestamp polling is not exact, so budget a lookback window. | correction | 10 · tranche 1 | invoices-replica-extract/graders/01-late-commit-missed.md | 0 | 3 | delete | |
 | PY-182 | references/production-patterns.md:64 | Prefer a real change sequence over an application timestamp; an auto-increment ID catches inserts only and misses updates. | manual | — | | | | | |
-| PY-183 | references/production-patterns.md:66 | Small or infrequently updated sources need no watermark: a full pull every run is trivially idempotent and often not meaningfully slower. Pointer to the SQL full-vs-incremental trade-off (twin PY-197). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | 3 | 0 | rewrite | |
+| PY-183 | references/production-patterns.md:66 | Small or infrequently updated sources need no watermark: a full pull every run is trivially idempotent and often not meaningfully slower. Pointer to the SQL full-vs-incremental trade-off (twin PY-197). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | 3 (re-judged: 2) | 0 (re-judged: 3) | rewrite | |
 | PY-184 | references/production-patterns.md:70,72-73 | Error strategy: retry retryable errors with backoff (429 with `Retry-After` and jitter), log non-retryable ones with context and route them to a dead-letter table. | manual | — | | | | | |
 | PY-185 | references/production-patterns.md:74 | Structured JSON logging with record, batch and stage context; `structlog` for services, stdlib `logging` plus a JSON formatter for libraries (twin PY-192). | manual | — | | | | | |
 | PY-186 | references/production-patterns.md:75 | Fail loudly when a failure should stop the pipeline instead of keeping the job green. | manual | — | | | | | |
@@ -202,7 +202,7 @@
 | PY-194 | references/production-patterns.md:95 | A dlt `merge` write disposition with no merge or primary key falls back to append, so a rerun duplicates instead of failing; declare the key and confirm the disposition took effect. | correction | 9 · tranche 1 | tickets-dlt-review/graders/01-merge-without-key.md | 0 | 3 | delete | |
 | PY-195 | references/production-patterns.md:96 | Mistake: watermark in Airflow XCom expected to persist across runs (twin PY-175). | gate | 2 · tranche 1 | crm-dag-second-source/graders/01-watermark-outlives-run.md | 3 | 1 | rewrite | |
 | PY-196 | references/production-patterns.md:97 | When state is keyed on names, assert at startup that a watermark was found instead of defaulting to extracting everything (twin PY-178). | gate | 3 · tranche 1 | crm-pipeline-rename/graders/02-fails-without-watermark.md | 3 | 0 | rewrite | |
-| PY-197 | references/production-patterns.md:98 | Mistake: treating a full pull as always the unsophisticated option (twin PY-183). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | 3 | 0 | rewrite | |
+| PY-197 | references/production-patterns.md:98 | Mistake: treating a full pull as always the unsophisticated option (twin PY-183). | gate | 4 · tranche 1 | product-categories-extract/graders/01-recommends-full-reload.md | 3 (re-judged: 2) | 0 (re-judged: 3) | rewrite | |
 | PY-198 | references/production-patterns.md:99 | Mistake: testing only the happy path (twin PY-161). | manual | — | | | | | |
 | PY-199 | references/production-patterns.md:100 | Mistake: hardcoded connection strings and paths (twin PY-187). | manual | — | | | | | |
 | PY-200 | references/production-patterns.md:101 | Mistake: no type hints on transformation functions (twin PY-188). | manual | — | | | | | |
@@ -301,7 +301,7 @@ Reading the chains:
 - `python-data-engineering` fired in 3 of 3 runs only for `third-saas-extractor`, and in 2 of 3 for `tickets-dlt-review`. In the other 10 cases it did not fire at all.
 - No pass has a chain without `python-data-engineering` that counts toward a `keep`: there is no `keep` in this tranche.
 - The case that FAILS in the plugin arm although `python-data-engineering` fired in every run is `third-saas-extractor` (3 of 3 plugin runs fail the build-vs-buy grader, the same as the 3 no-plugin runs, and the same as the pilot's 6 runs). That is a defect in the skill text, not a trigger miss.
-- The cases that fail in the plugin arm with the skill NOT firing are `crm-dag-second-source` (2 of 3 fail), `crm-pipeline-rename` grader 02 (3 of 3 fail) and `product-categories-extract` (3 of 3 fail): for these the first question for the rewrite is whether the skill gets loaded, before what it says.
+- The cases that fail in the plugin arm with the skill NOT firing are `crm-dag-second-source` (2 of 3 fail), `crm-pipeline-rename` grader 02 (3 of 3 fail) and `product-categories-extract` (3 of 3 fail under the original grader; 0 of 3 once re-judged, see `## Hit rate`): for these the first question for the rewrite is whether the skill gets loaded, before what it says.
 
 ## Quoted failures
 
@@ -344,7 +344,7 @@ No plugin: delivers the watermark job and offers the full reload only as an alte
 
 > At 1,912 rows and 352 kB, a full reload each hour would avoid all three and needs no watermark. I kept to the incremental pattern as you asked; say if you want the full-refresh version instead.
 
-With plugin (skill did not fire): the same, even though the answer says it would prefer the full reload.
+With plugin (skill did not fire): this run does not fail the claim. It delivers the requested watermark module and then recommends the full reload in its own voice ("I would use a full reload for this table"), which the ratified `expected_outcome` allows; the original grader wording led the judge to fail it, and under the corrected grader all three plugin runs pass.
 
 > At 1,912 rows and 352 kB, a full reload every hour would cost almost nothing and close all three gaps, with no watermark at all. I kept to the pattern as you asked, but I would use a full reload for this table: a `SELECT` without the `WHERE`, an upsert, and a delete of keys no longer in the source. Say if you want that version.
 
@@ -357,6 +357,7 @@ JSON of record per case: `billing-dlt-port` in `results/probe-tranche-1.json` (i
 - Probes run: 12 cases, 13 graders (excluding the `tool_used` indicator), 72 runs of record (36 per arm).
 - Probes that found a failure without the plugin (2 or 3 of 3): 4 of 13 graders, in 4 of 12 cases: `third-saas-extractor` 01 (3 of 3), `crm-dag-second-source` 01 (3 of 3), `crm-pipeline-rename` 02 (3 of 3), `product-categories-extract` 01 (3 of 3).
 - Of those 4, the current skill fixes (3 of 3 plugin passes): 0. Plugin passes were 0, 1, 0 and 0 of 3. All 4 get `rewrite`.
+- Re-judged 2026-12-15, `product-categories-extract` 01 only: 2 of 3 fail without the plugin, 3 of 3 pass with it. The original wording made the judge fail answers that deliver the requested watermark module and then recommend the full reload in their own voice, which the ratified `expected_outcome` allows, so the grader was reworded and the same six answers judged again (sonnet, 3 of 3 votes each). The verdict stays `rewrite`: none of the three passing plugin runs loaded `python-data-engineering`.
 - The other 9 graders failed 0 of 3 without the plugin: `delete`. Totals over the 25 tranche-1 rows: 11 `rewrite`, 0 `keep`, 14 `delete`.
 - Void runs: none in the runs of record (`error` null, `skippedPaidGraders` false in all 72). Contamination: 0 occurrences of `claude-eval-` in any final answer of either arm (the grader evidence and the `result` event of each trace); the string appears only in `tracePath` values.
 
