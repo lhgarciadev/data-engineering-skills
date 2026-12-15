@@ -1,6 +1,6 @@
 ---
 name: pipelines-architecture-data-engineering
-description: Pipeline orchestration and DAG design — orchestrator choice (Airflow, Dagster, Prefect), task granularity, idempotency and backfills, data-aware scheduling, deployment topology, dbt project architecture (staging/intermediate/marts layering, materializations, environments), and Airflow patterns (trigger rules, branching, sensors, dynamic task mapping, pools). Use when designing or reviewing a pipeline's orchestration layer, choosing an orchestrator, structuring a dbt project, diagnosing a broken backfill, a DAG that skips or hangs, or a rerun that produced duplicate rows, or how a pipeline serves its output. Still applies when a general debugging or design skill also fits — that one supplies the method, this one the pipeline-domain knowledge. Not for idempotent code inside a task (see python-data-engineering), dbt's SQL-level incremental mechanics (see sql-data-engineering), or hosting an API service (see references/serving-pipeline-output.md).
+description: Pipeline orchestration and DAG design — orchestrator choice (Airflow, Dagster, Prefect), task granularity, idempotency and backfills, data-aware scheduling, deployment topology, dbt project architecture (staging/intermediate/marts layering, materializations, environments), and Airflow patterns (trigger rules, branching, sensors, dynamic task mapping, pools). Use when designing or reviewing a pipeline's orchestration layer, choosing an orchestrator, structuring a dbt project, diagnosing a broken backfill, a DAG that skips or hangs, or a rerun that produced duplicate rows, or how a pipeline serves its output. Still applies when a general debugging or design skill also fits — that one supplies the method, this one the pipeline-domain knowledge. Not for watermark state inside a task (see python-data-engineering), dbt's SQL-level incremental mechanics (see sql-data-engineering), or hosting an API service (see references/serving-pipeline-output.md).
 ---
 
 # Pipeline Orchestration Architecture
@@ -18,7 +18,7 @@ Senior-level judgment calls for the orchestration layer of a data pipeline — w
 - Deciding how a pipeline should trigger downstream work, or how another pipeline should trigger off it
 - Deciding how a pipeline's output should reach its consumers (API, stream, export, share)
 - Structuring a dbt project, deciding its model layering, or figuring out how dbt's model DAG fits inside the pipeline orchestrator's own DAG
-- Not for writing the idempotent code inside a single task (see `python-data-engineering`), dbt's SQL-level incremental mechanics (see `sql-data-engineering`), building/hosting an API service (see [serving-pipeline-output.md](references/serving-pipeline-output.md)), or replaying a log from an earlier offset to reprocess history (see `streaming-data-engineering`) — this skill's backfill mechanics cover partition-level batch reprocessing only, not stream replay
+- Not for a single task's watermark state or a new hand-written extractor (see `python-data-engineering`), dbt's SQL-level incremental mechanics (see `sql-data-engineering`), building/hosting an API service (see [serving-pipeline-output.md](references/serving-pipeline-output.md)), or replaying a log from an earlier offset to reprocess history (see `streaming-data-engineering`) — this skill's backfill mechanics cover partition-level batch reprocessing only, not stream replay
 
 ## Quick reference
 
@@ -42,7 +42,7 @@ Senior-level judgment calls for the orchestration layer of a data pipeline — w
 | Structuring a new dbt project, or naming its model layers | staging → intermediate → marts (dbt's own vocabulary, not "medallion") | [dbt-project-architecture.md](references/dbt-project-architecture.md) |
 | Deciding where a model's materialization is configured | `dbt_project.yml` (+folder default) → `.yml` properties → `config()` in the model, least to most specific | [dbt-project-architecture.md](references/dbt-project-architecture.md) |
 | One `dbt build` task, or several split by selector? | `--select`/`+model`/`model+`/`tag:` — the orchestration-granularity lever for dbt's own DAG | [dbt-project-architecture.md](references/dbt-project-architecture.md) |
-| Consuming an external API for ingestion | Auth, pagination, backoff/jitter, watermark | [python-data-engineering](../python-data-engineering/references/external-api-integration.md) |
+| An extraction task's watermark state, or a new hand-written extractor | A watermark that outlives the run; build vs buy | `python-data-engineering` |
 | Testing a DAG before it ships | DAG loader test, DagBag import check, `dag.test()` | [airflow-structure-and-reliability.md](references/airflow-structure-and-reliability.md) |
 
 ## Common mistakes

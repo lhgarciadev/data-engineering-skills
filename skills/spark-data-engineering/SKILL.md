@@ -44,10 +44,7 @@ decide it:
 
 Two yeses mean the cluster is optional, and reaching for it spends throughput instead of
 buying it. Run these checks before raising executor memory or partition counts: those
-levers reduce the cluster tax, they never remove it. For the selection rule between
-pandas, Polars, and DuckDB once the single-node answer is the right one, see
-[memory-and-performance.md](../python-data-engineering/references/memory-and-performance.md)
-in `python-data-engineering`.
+levers reduce the cluster tax, they never remove it.
 
 ## Quick reference
 

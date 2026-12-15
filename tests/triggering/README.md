@@ -93,8 +93,9 @@ override yields `DATAFORGE=0 / SUPERPOWERS=14`.
 
 Discriminators are the valuable cases. They target overlaps the descriptions explicitly
 disclaim — dbt layout (pipelines vs project-structure), data contracts (quality vs
-project-structure), SCD2 SQL (sql vs modeling), dataframe validation library (python vs
-quality), in-task idempotency (python vs pipelines).
+project-structure), SCD2 SQL (sql vs modeling), dataframe validation library (quality, or
+no suite skill), in-task idempotency (pipelines-architecture). The last two expected
+python until its rewrite deleted that content; see `baselines/2026-12-python-poda-routing.md`.
 
 Prompts are deliberately a mix of Spanish and English, because the descriptions are
 written in English and are used against Spanish prompts in practice.

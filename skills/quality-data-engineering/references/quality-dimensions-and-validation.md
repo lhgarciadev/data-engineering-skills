@@ -85,7 +85,7 @@ except ValidationError as e:
 
 The nuance worth knowing: Pydantic's default behavior isn't "stop at the first bad field" — it collects every validation error in the payload and raises a single `ValidationError` carrying all of them. That's still fail-fast in the sense that matters here (the whole record fails at one controlled point, before it can propagate), just not first-error-and-stop at the field level. A separate `FailFast` annotation (Pydantic v2.8+) does implement stop-at-first-invalid-item, but it's scoped to validating a list/sequence of items, not the general record-validation path shown above — don't confuse the two.
 
-Which library to reach for to validate a single dataframe or payload — Pydantic vs. Pandera vs. Great Expectations — is covered in [python-data-engineering's data-validation.md](../../python-data-engineering/references/data-validation.md), not here. This file only covers *why* validating at the boundary matters; that one covers *which tool*.
+Which library to reach for to validate a single dataframe or payload — Pydantic vs. Pandera vs. Great Expectations — is a tool choice this file leaves out. It only covers *why* validating at the boundary matters.
 
 ## Schema-on-write vs. schema-on-read, and where medallion fits
 

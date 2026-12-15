@@ -1,6 +1,6 @@
 # data-engineering-skills
 
-Agnostic, generalist reference skills for data engineering — Python, SQL, Spark, data modeling, pipeline architecture, streaming, data quality, IaC/cloud, and project/package structure — plus an orchestrator that fans out to the relevant domain(s) for cross-cutting tasks. Works across Claude Code, Codex CLI, Gemini CLI, and GitHub Copilot CLI.
+Agnostic, generalist reference skills for data engineering — ingestion, SQL, Spark, data modeling, pipeline architecture, streaming, data quality, IaC/cloud, and project/package structure — plus an orchestrator that fans out to the relevant domain(s) for cross-cutting tasks. Works across Claude Code, Codex CLI, Gemini CLI, and GitHub Copilot CLI.
 
 ## Install
 
@@ -22,7 +22,7 @@ Claude Code users who prefer the plugin/marketplace flow instead of manual symli
 | Skill | Covers |
 |---|---|
 | `data-engineering` | Orchestrator — routes a cross-domain task to the relevant skill(s) below, prunes what comes back by cost of reversal, and synthesizes; also the entry point for judging whether a design is larger than its requirements justify |
-| `python-data-engineering` | Generators/streaming, decorators, context managers, OOP for pipelines, GIL/concurrency, memory/performance, validation, external API consumption, production patterns |
+| `python-data-engineering` | Gates for ingestion code: build vs buy before an extractor for a new source system, full reload vs watermark for each table, watermark state that outlives the run, stopping at startup when a renamed pipeline finds no watermark, and a timeout on every HTTP request added |
 | `sql-data-engineering` | Query optimization, window functions, CTEs, joins, aggregation, execution plans, and indexing across major SQL engines |
 | `spark-data-engineering` | Spark/PySpark execution model, shuffle and partitioning, joins and data skew, caching and file formats, Adaptive Query Execution, executor/driver memory, and PySpark-specific concerns |
 | `pipelines-architecture-data-engineering` | Pipeline orchestration architecture — orchestrator choice (Airflow, Dagster, Prefect), DAG design and task granularity, idempotency and backfills, data-aware scheduling, deployment topology, dbt project architecture, and Airflow-specific patterns (trigger rules, branching, sensors, dynamic task mapping) |

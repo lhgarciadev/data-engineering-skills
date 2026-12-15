@@ -531,3 +531,26 @@ Más dos ediciones de una línea que son cross-links, no contenido: la fila de Q
 - Un umbral cuantitativo (cantidad de fuentes, tamaño de equipo) que decida entre las tres opciones.
 - Una comparación neutral de las tres opciones escrita por alguien que no venda ninguna.
 - El *"70% less code"* del Meltano SDK.
+
+---
+
+## Addendum 2026-12-14: el `lag` desactiva la deduplicación del incremental
+
+§B registra que con `range_start="closed"` (default) dlt deduplica el boundary por `primary_key` o content hash, y que con `range_start="open"` no deduplica. No registraba los otros casos en los que la dedup se apaga. Se verificaron **en el código fuente del paquete publicado**: el wheel `dlt-1.30.0-py3-none-any.whl` descargado de PyPI con `pip download dlt==1.30.0 --no-deps` (`Version: 1.30.0` en su `METADATA`; sha256 `7e3c66fc9f8874438539e15123c7ff4f587b5779939e5fca3a43bb3e865cbdab`).
+
+`dlt/extract/incremental/transform.py`, líneas 175-186, método `IncrementalTransform.compute_deduplication_disabled`:
+
+```python
+        # disable deduplication if end value is set - state is not saved
+        if self.range_start == "open":
+            return True
+        if self.end_value is not None:
+            return True
+        # disable deduplication if lag is applied - destination must deduplicate ranges
+        if self.lag and self.last_value_func in (min, max):
+            return True
+```
+
+La línea 195 del mismo archivo, en el setter de `primary_key` que el constructor invoca (línea 82, `self.primary_key = primary_key`), asigna `self.boundary_deduplication = not self.compute_deduplication_disabled()`; ese flag es el que decide la dedup del boundary en `JsonIncremental` y `ArrowIncremental`. Y el `lag` sí se aplica al valor que el recurso lee: `Incremental.last_value` (`dlt/extract/incremental/__init__.py`, líneas 455-464) devuelve `apply_lag_with_suppression(self.lag, self.last_value_func, ...)`.
+
+Consecuencia: con un `lag` sobre un cursor con `last_value_func` `max` o `min` (el default es `max`), cada corrida vuelve a leer la ventana del lag y dlt **no** la deduplica: la responsabilidad pasa al destino, como dice el propio comentario del código. Con `write_disposition="append"` esa ventana se carga de nuevo en cada corrida; con `merge` y clave la absorbe el merge. Lo mismo aplica cuando hay `end_value`.

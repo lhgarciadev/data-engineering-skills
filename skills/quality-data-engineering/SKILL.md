@@ -1,6 +1,6 @@
 ---
 name: quality-data-engineering
-description: Data quality guidance — dimensions and validation checks, failure-response policies (fail/quarantine/drop/repair), data contracts and schema compatibility, data observability (freshness/volume/distribution/schema/lineage), and quality as culture (ownership, shift-left, CI/CD gates, circuit breakers). Use when designing quality checks for a pipeline, deciding what to do when a check fails, writing or reviewing a data contract, setting up alerting for schema/volume/freshness anomalies, or arguing for organization-wide data quality governance. Not for choosing which library validates a single dataframe or payload (see python-data-engineering), CDC/change-data-capture (see streaming-data-engineering), or implementing/hosting an API, out of scope for the whole suite.
+description: Data quality guidance — dimensions and validation checks, failure-response policies (fail/quarantine/drop/repair), data contracts and schema compatibility, data observability (freshness/volume/distribution/schema/lineage), and quality as culture (ownership, shift-left, CI/CD gates, circuit breakers). Use when designing quality checks for a pipeline, deciding what to do when a check fails, writing or reviewing a data contract, setting up alerting for schema/volume/freshness anomalies, or arguing for organization-wide data quality governance. Not for CDC/change-data-capture (see streaming-data-engineering), or implementing/hosting an API, out of scope for the whole suite.
 ---
 
 # Quality Data Engineering
@@ -17,7 +17,6 @@ A pipeline that finishes green isn't the same thing as a pipeline whose output i
 - Setting up alerting for freshness, volume, schema, or distribution anomalies
 - Arguing for (or scoping) organization-wide data quality governance — Great Expectations, Soda, Monte Carlo
 - Explaining the difference between data testing and data observability
-- Not for choosing which library validates one dataframe or payload — see `python-data-engineering`
 - Not for CDC/log-based change capture — see `streaming-data-engineering`
 - Not for implementing or hosting an API service — out of scope for the whole suite until a confirmed real use case exists
 
@@ -43,7 +42,6 @@ A pipeline that finishes green isn't the same thing as a pipeline whose output i
 | Arguing for dataset ownership and service levels | Data as a product (Dehghani/Data Mesh), SLOs | [quality-culture-and-governance.md](references/quality-culture-and-governance.md) |
 | Running only the tests a PR actually affects | dbt Slim CI, `state:modified+` with `--defer`/`--state` | [quality-culture-and-governance.md](references/quality-culture-and-governance.md) |
 | Blocking bad data from reaching consumers | A data-domain circuit breaker; the fallback pattern is documented separately — link to it instead of restating it | [quality-culture-and-governance.md](references/quality-culture-and-governance.md) |
-| Choosing which validation library for one dataframe/payload | Pydantic vs. Pandera vs. Great Expectations | [python-data-engineering/data-validation.md](../python-data-engineering/references/data-validation.md) |
 
 ## Common mistakes
 
