@@ -1,6 +1,6 @@
 # Pre-commit gates
 
-Six checks that used to be human discipline. Four of them had each already let a
+Seven checks that used to be human discipline. Five of them had each already let a
 defect reach a commit at least once before this directory existed. The other two
 are preventive and marked as such below.
 
@@ -12,6 +12,7 @@ are preventive and marked as such below.
 | Reference file over 3500 words | any `skills/*/references/*.md` file exceeding the 3500-word ceiling | `event-time-windows-and-watermarks.md` shipped at 3503 words, past the 1600-3500 band its own delivery declared |
 | Chain extractor drift | the three copies of the `jq` filter that defines "the skill fired" no longer agree, checked whenever one of the three scripts is staged | Nowhere yet — preventive. The three agreed when the gate landed; what earned it is that this filter is the operational definition of the measurement, so a divergence makes the two harnesses disagree about what they measured with nothing to reveal it |
 | Frontmatter over the 1024-byte cap | any `skills/*/SKILL.md` whose frontmatter block, counted in bytes, exceeds 1024 | Nowhere yet — this is the one gate here that is preventive. Every skill delivery since 2026-08-07 checked the cap by hand, and it held; what earned the gate is that `pipelines-architecture` sits at 1021 bytes and `streaming` at 1015, so the next added clause breaks discovery in silence |
+| Frontmatter value that is not valid YAML | an unquoted value in a `skills/*/SKILL.md` or `tests/baseline/*/*/prompt.md` frontmatter that contains `: ` or ` #` | Twice: a probe case whose `expected_outcome` carried a colon made the eval run zero cases and exit 0, and a skill description with a colon loaded in Claude Code, whose parser is lenient, while a strict runtime would have dropped the skill. `claude plugin validate` accepted both |
 
 The first run of this script found three live defects, all three of them
 already public. That is the argument for the directory.
