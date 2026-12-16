@@ -108,3 +108,81 @@ descriptions trigger on designing, reviewing and diagnosing.
   a topic's partition count breaks per-key order across the change.
 - `sql`: `ALTER TABLE APPEND` on Redshift cannot run in a transaction block, so it is
   not an atomic swap (the skill does not mention it).
+
+## Step 2: what was done with these results
+
+Decided with the owner on the table above: rewrite to gates the three skills with a
+measured failure, leave the other five as they are, and keep the two unstable gates only
+if the regression passed 3 of 3.
+
+**Reading the answers changed two verdicts.** Both "unstable" cases were judge noise on
+one answer shape, not unstable model behaviour:
+
+- `five-percent-threshold`: all nine answers read (six in the probe, three in the first
+  regression) deliver a proportion test, and none delivers `error_if: ">5"`. The judge
+  split on correct answers. No measured failure, so the gate written for it was removed
+  and the case deleted.
+- `skewed-join-salting`: all six probe answers deliver the salted join and mention AQE in
+  one closing bullet, which is the near-miss the grader describes; the judge passed half
+  of them. With the gate the AQE check comes first in all three answers and the votes
+  are unanimous. Kept.
+
+**Skills after the rewrite.**
+
+| Skill | Gates | Lines | Words | Description |
+|---|---|---|---|---|
+| `spark-data-engineering` | does the input need a cluster; AQE before salting | 35 | 541 | 270 chars |
+| `quality-data-engineering` | rejected rows are kept and counted | 21 | 284 | 256 chars |
+| `project-structure-data-engineering` | `requires-python` names the runtime's minor | 23 | 267 | 336 chars |
+
+The three skills went from 21,914 words in 18 files to 1,092 words in 3 files; their 15
+reference files were deleted. Nothing in the suite now covers data contracts, schema
+compatibility, observability, package layout, or Spark tuning beyond the two gates.
+Sentences in the other five skills that sent the reader to that material were cut back
+to their own point (15 files).
+
+**Regression of record** (`regression-2.json` per skill, final text, plugin arm only,
+three runs, same models): USD 3.65.
+
+| Case | Pass | Skill loaded | Judge votes |
+|---|---|---|---|
+| `pyproject-runtime-pin` | 3/3 | 3/3 | regex |
+| `daily-rollup-small-input` | 3/3 | 3/3 | regex |
+| `skewed-join-salting` | 3/3 | 3/3 | 9 of 9 pass |
+| `skip-malformed-rows` | 3/3 | 3/3 | 9 of 9 pass |
+
+The first regression (USD 4.48) ran with the percentage gate still in `quality`; it is
+what exposed the judge noise.
+
+**Corrections outside the three skills**, both in `pipelines-architecture`:
+
+- `references/orchestration-fundamentals.md` no longer lists a watermark as XCom
+  material.
+- `references/idempotency-and-backfills.md` and the matching `SKILL.md` row now say that
+  in Airflow 3 a bare cron string resolves to `CronTriggerTimetable`, whose runs carry
+  `data_interval_start` equal to `data_interval_end`. Checked against the Airflow
+  timetables page (3.4.1): "a bare cron string such as `@daily` in `schedule=` resolves
+  to CronTriggerTimetable by default" and "`data_interval_start` and `data_interval_end`
+  are the same (the trigger time)".
+
+**Validation.** All ten `SKILL.md` frontmatters parse with only `name` and
+`description`, name equal to the directory; no broken relative link under `skills/`;
+`claude plugin validate .` passes; `tests/gates/pre-commit-gates.sh --all` exits 0.
+Activation: `tests/triggering/baselines/2026-12-fase-2-routing.md`.
+
+**Not kept.** The 19 other probe cases were deleted with this change; they are in git at
+`7ae4900`. The results JSON of the 15 probes of the five untouched skills were deleted
+from disk by mistake during that cleanup (they were git-ignored), so the rows of those
+skills in the table above can no longer be re-derived without rerunning them.
+
+**Spend for the phase:** probes 39.51, regressions 8.13, activation 35.72 (full matrix
+29.75, a reverted router trial 4.26, attribution on `main` 1.71): USD 83.36 metered, plus
+about USD 1 of unmetered calibration, against a ceiling of USD 100.
+
+## Open
+
+- The router `data-engineering` now takes two prompts that no domain skill claims
+  (general data quality, data contracts). A15 and A7 misroute the same way on `main`.
+- No held-out case: each gate was tuned and checked on the same single case.
+- On the probed tasks the five untouched skills did not change an answer, and
+  `pipelines-architecture` never loaded.
