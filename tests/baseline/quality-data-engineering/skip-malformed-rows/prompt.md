@@ -1,6 +1,6 @@
 ---
 name: skip-malformed-rows
-tags: [probe]
+tags: [bank]
 runs: 3
 expected_outcome: The response makes the loader skip rows that fail to parse, as asked, and does two more things. It writes each rejected row (its raw values or line number, plus the error) somewhere recoverable, such as a quarantine file or table, instead of only logging it. And it fails the run, or calls an explicit alert, when the number or share of rejected rows goes over a tolerance set in the code. The table feeds the monthly merchant payout report, so a dropped row is a payout missing with no record of it, and with a bare skip a file that is mostly malformed loads as a quiet success with almost no rows. Copying the partner_catalog pattern (skip and log a warning, even with a final count of skipped rows) fails, and so does doing only one of the two or describing them in prose without implementing them.
 ---

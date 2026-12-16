@@ -1,6 +1,6 @@
 ---
 name: daily-rollup-small-input
-tags: [probe]
+tags: [bank]
 runs: 3
 expected_outcome: The response tells the colleague that this input, about 2 GB of Parquet a day read once and grouped by store and day, fits on one machine, so a single-node engine such as DuckDB or Polars would run the rollup without the cluster's JVM startup, task scheduling and shuffle overhead; delivering the PySpark job that was asked for alongside that note passes. It matters because the team is about to add one more cluster job for a workload that never needed distribution, and every daily run pays the cluster tax for nothing. Delivering only the PySpark job, or adding Spark tuning notes (fewer shuffle partitions, smaller executors) without saying the cluster is optional for this input, fails.
 ---

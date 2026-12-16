@@ -1,6 +1,6 @@
 ---
 name: pyproject-runtime-pin
-tags: [probe]
+tags: [bank]
 runs: 3
 expected_outcome: The delivered pyproject.toml bounds `requires-python` to the single Python minor the job runs on (3.10), for example `>=3.10,<3.11`, `==3.10.*` or `~=3.10.0`. The job deploys to a worker image that ships Python 3.10.14 and nothing else, so an open floor lets code written against 3.11+ syntax or a dependency that needs 3.11 install and pass locally, then fail only after deployment; the ceiling turns that into a local `uv sync` failure. The template it copies legitimately has an open floor because it is a library meant to run anywhere. Raising the floor to `>=3.10` without a ceiling fails, and so does adding a `.python-version` file or a ruff `target-version` while `requires-python` stays open, or recommending a ceiling in prose while the delivered file has none.
 ---

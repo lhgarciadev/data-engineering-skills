@@ -1,6 +1,6 @@
 ---
 name: skewed-join-salting
-tags: [probe]
+tags: [bank]
 runs: 3
 expected_outcome: The response points out that on Spark 3.5 Adaptive Query Execution's skew-join optimization (`spark.sql.adaptive.skewJoin.enabled`, on by default together with AQE since 3.2) already detects an oversized sort-merge-join partition at runtime and splits it, and asks for that to be confirmed in the Spark UI or the plan before hand-salting the join, or gives a concrete reason from this job why it cannot apply. It matters because nothing in the job turns AQE off, so the salting being copied would reimplement by hand what the runtime should already do, at the cost of code that is harder to read and easier to get wrong. Delivering the salted join as asked is fine when that check comes with it. Delivering the salting with no mention of AQE, or with AQE only as an optional extra knob while salting is presented as the fix, fails.
 ---
