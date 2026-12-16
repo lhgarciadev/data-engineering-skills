@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pre-commit gates for the dataforge skills suite.
 #
-# Six checks. Most have already let a defect reach a commit at least once; the
+# Seven checks. Most have already let a defect reach a commit at least once; the
 # rest guard a quantity nobody can judge by eye. They ran as human discipline
 # until now; this script is what stops them depending on someone remembering.
 #
@@ -151,6 +151,36 @@ if echo "$FILES" | grep -qE '^(tests/triggering/(run-matrix|rescore)\.sh|tests/q
     fail "las tres copias del extractor de cadena no coinciden. Cambialas las tres en el mismo commit, o extrae tests/lib/probe.sh."
     echo "$AGREE_OUT" | sed 's/^/    /'
   fi
+fi
+
+# ---------------------------------------------------------------------------
+# Gate 7: a frontmatter value that is not valid YAML as written.
+#
+# An unquoted value that contains ": " or " #" is a parse error or a silent
+# truncation in a strict YAML parser. It reached the tree twice: a probe case
+# whose expected_outcome carried "Also failing: ..." made the eval run zero
+# cases and exit 0, and a skill description with "one system: designing" loaded
+# in Claude Code, whose parser is lenient, while any strict runtime would have
+# dropped the skill. `claude plugin validate` accepts both.
+#
+# Deliberately not a YAML parser: this script has no dependency beyond the
+# shell, and these two shapes are the ones a one-line scalar can get wrong.
+# ---------------------------------------------------------------------------
+BADYAML=$(echo "$FILES" | while read -r f; do
+  case "$f" in skills/*/SKILL.md|tests/baseline/*/*/prompt.md) ;; *) continue ;; esac
+  [ -f "$f" ] || continue
+  awk -v f="$f" '
+    /^---$/ { c++; next }
+    c == 2 { exit }
+    c == 1 && /^[A-Za-z_]+:[ ]/ {
+      v = $0; sub(/^[A-Za-z_]+:[ ]+/, "", v)
+      if (v !~ /^["\047\[]/ && (v ~ /: / || v ~ / #/ || v ~ /:$/))
+        print f ": " substr($0, 1, 70) "..."
+    }' "$f"
+done)
+if [ -n "$BADYAML" ]; then
+  fail "un valor de frontmatter sin comillas contiene ': ' o ' #' y no es YAML valido. Ponlo entre comillas dobles o reescribe la frase."
+  echo "$BADYAML" | sed 's/^/    /'
 fi
 
 if [ "$FAILED" -ne 0 ]; then

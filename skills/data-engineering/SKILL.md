@@ -1,6 +1,6 @@
 ---
 name: data-engineering
-description: Cross-domain router for data engineering tasks that span more than one domain — designing or reviewing an end-to-end pipeline, evaluating a full data platform, judging whether a proposed multi-component design is over-engineered for its stated requirements, or any request that touches two or more of python-data-engineering, sql-data-engineering, spark-data-engineering, modeling-data-engineering, pipelines-architecture-data-engineering, quality-data-engineering, project-structure-data-engineering, streaming-data-engineering, or iac-cloud-data-engineering at once. For a single-domain task (e.g. "review this PySpark job", "optimize this SQL query"), use that domain's skill directly instead — this orchestrator adds no value there.
+description: "Entry point for data engineering work that spans several components of one system: designing or reviewing an end-to-end pipeline, evaluating a whole data platform, or judging whether a proposed multi-component design is over-engineered. Use when one request involves two or more of ingestion, SQL, Spark, modeling, orchestration, streaming, quality, packaging and cloud infrastructure together. A question about a single technique, artifact or tool goes to that domain's skill, or needs no skill."
 ---
 
 # Data Engineering (Orchestrator)
