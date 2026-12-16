@@ -118,7 +118,7 @@ if the regression passed 3 of 3.
 **Reading the answers changed two verdicts.** Both "unstable" cases were judge noise on
 one answer shape, not unstable model behaviour:
 
-- `five-percent-threshold`: all nine answers read (six in the probe, three in the first
+- `five-percent-threshold`: all nine answers were checked (six in the probe, three in the first
   regression) deliver a proportion test, and none delivers `error_if: ">5"`. The judge
   split on correct answers. No measured failure, so the gate written for it was removed
   and the case deleted.
