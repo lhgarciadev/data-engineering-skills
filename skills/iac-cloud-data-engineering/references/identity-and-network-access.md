@@ -36,7 +36,7 @@ Access-control reviews are trained on write and delete, because those break thin
 
 **Distinguish reading a table from reading the bytes underneath it.** A warehouse or query engine enforces its controls at its own layer: views projecting a subset of columns, row-level predicates, masking, audit of every statement. If the same data is files in object storage and a principal holds a read grant at the storage layer, the engine is not in the path — the files can be read whole, unfiltered, without the engine's audit trail. Two grants that sound alike ("read access to the customer data") authorize very different blast radii depending on the layer they were written at.
 
-**The access boundary and the contract boundary should be the same boundary.** The table you expose deliberately, with a declared schema and compatibility rules, is the interface — see [`data-contracts-and-schema-compatibility.md`](../../quality-data-engineering/references/data-contracts-and-schema-compatibility.md). The files beneath it carry no compatibility promise. A storage-layer read grant lets a consumer couple to that detail, giving you a consumer whose expectations you never agreed to and cannot see: a data-contract failure that arrived through a permissions change.
+**The access boundary and the contract boundary should be the same boundary.** The table you expose deliberately, with a declared schema and compatibility rules, is the interface. The files beneath it carry no compatibility promise. A storage-layer read grant lets a consumer couple to that detail, giving you a consumer whose expectations you never agreed to and cannot see: a data-contract failure that arrived through a permissions change.
 
 ## Network placement
 

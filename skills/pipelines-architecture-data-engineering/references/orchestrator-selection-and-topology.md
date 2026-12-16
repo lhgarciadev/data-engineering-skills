@@ -28,7 +28,7 @@ Where you find out whether someone has *operated* an orchestrator, not just writ
 - **Metadata database** — holds all state: what ran, when, with what result. Stateful, must be backed up; losing it is catastrophic.
 - **Webserver/UI** — observability, logs, manual triggers, DAG visualization.
 
-This is about the infrastructure components that run DAGs, not where DAG *source files* live in your repo before they reach the scheduler — see `project-structure-data-engineering` for that.
+This is about the infrastructure components that run DAGs, not where DAG *source files* live in your repo before they reach the scheduler.
 
 ## Managed vs. self-hosted
 

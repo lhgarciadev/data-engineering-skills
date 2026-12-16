@@ -1,6 +1,6 @@
 # Serving Pipeline Output: The Delivery Decision
 
-This file is architectural reasoning and design judgment, not a set of vendor-documented facts — treat it the way you'd treat the cold/warm-cache benchmarking guidance in `spark-data-engineering`: real engineering wisdom, not something cited verbatim from a single vendor's docs.
+This file is architectural reasoning and design judgment, not a set of vendor-documented facts — treat it as real engineering wisdom, not something cited verbatim from a single vendor's docs.
 
 ## The problem: your warehouse is the wrong tool for point lookups
 
@@ -24,6 +24,4 @@ If the consumer is another data process that needs the *whole* dataset, a pagina
 
 Building or operating the API service itself — framework choice, REST vs. GraphQL vs. gRPC, endpoint implementation, request/response contracts, versioning, API-level auth — is out of scope for this skill and for the suite as a whole right now. It's general backend engineering, not something specific to data engineering, and there's no confirmed real use case driving it yet (see `docs/superpowers/specs/2026-07-30-pipelines-architecture-skill-design.md` §2.1 for the full reasoning). If you build one, everything above still applies to how it should be fed — the implementation itself just isn't taught here.
 
-Hosting and infrastructure for a serving API, if one gets built, belongs to the IaC/cloud domain — see [`platform-archetypes.md`](../../iac-cloud-data-engineering/references/platform-archetypes.md). Contract and schema versioning for that API follows the same principles `quality-data-engineering` teaches for any data contract — see its `data-contracts-and-schema-compatibility.md`.
-
-For how to structure the package itself once this decision is made — directory layout, packaging, where a data contract lives — see `project-structure-data-engineering`.
+Hosting and infrastructure for a serving API, if one gets built, belongs to the IaC/cloud domain — see [`platform-archetypes.md`](../../iac-cloud-data-engineering/references/platform-archetypes.md).

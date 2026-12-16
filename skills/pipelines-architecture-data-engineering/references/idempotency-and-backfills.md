@@ -27,6 +27,8 @@ def extract(data_interval_start, data_interval_end):
     return fetch_rows(start=data_interval_start, end=data_interval_end)
 ```
 
+Check which timetable the DAG runs on before relying on that window. In Airflow 3 a bare cron string or preset in `schedule=` (`"@daily"`, `"0 5 * * *"`) resolves to `CronTriggerTimetable` by default (`[scheduler] create_cron_data_intervals` is `False`), and its runs carry `data_interval_start` equal to `data_interval_end`: both are the trigger time, so the function above receives an empty window. For a window that spans the period, schedule with `CronDataIntervalTimetable("@daily", timezone="UTC")`, or give `CronTriggerTimetable` an `interval=`.
+
 And on the write side: overwrite-by-partition, not append. Append is the #1 source of duplicates on reprocessing.
 
 ## Backfills

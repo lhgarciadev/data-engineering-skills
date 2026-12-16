@@ -28,7 +28,7 @@ Add the rung the frame file names separately: **topic names are stateful identit
 
 ## 2. Distributed compute (Spark and friends)
 
-**What `spark-data-engineering` decides.** Shuffle and partitioning, join strategy and skew, executor and driver memory, Adaptive Query Execution, caching, file formats, UDF overhead — [`spark-data-engineering`](../../spark-data-engineering/SKILL.md) owns all of it, and [`joins-and-skew.md`](../../spark-data-engineering/references/joins-and-skew.md) and [`memory-management.md`](../../spark-data-engineering/references/memory-management.md) are where a slow or dying job actually gets fixed. A job wrong on those is not repaired by any procurement decision, and buying a bigger cluster hides the defect behind an invoice.
+**What is job-level, outside this skill.** Shuffle and partitioning, join strategy and skew, executor and driver memory, Adaptive Query Execution, caching, file formats, UDF overhead — these are tuned in the job itself, not decided here. A job wrong on those is not repaired by any procurement decision, and buying a bigger cluster hides the defect behind an invoice.
 
 **What is decided here.** Cluster shape, node type, autoscaling policy, and serverless-versus-provisioned.
 
@@ -46,7 +46,7 @@ The narrow exception is not compute at all: where the platform's runtime, catalo
 
 ## 3. Warehouse / lakehouse
 
-**What the domain skills decide.** Grain, dimensional design, Slowly Changing Dimensions and the medallion layering are [`modeling-data-engineering`](../../modeling-data-engineering/SKILL.md), with [`modern-lakehouse-modeling.md`](../../modeling-data-engineering/references/modern-lakehouse-modeling.md) covering what sits above the format. The queries and their execution — pruning, pushdown, the cost driver per engine — are [`query-optimization-and-production.md`](../../sql-data-engineering/references/query-optimization-and-production.md). The schema those consumers coupled to is governed by [`data-contracts-and-schema-compatibility.md`](../../quality-data-engineering/references/data-contracts-and-schema-compatibility.md).
+**What the domain skills decide.** Grain, dimensional design, Slowly Changing Dimensions and the medallion layering are [`modeling-data-engineering`](../../modeling-data-engineering/SKILL.md), with [`modern-lakehouse-modeling.md`](../../modeling-data-engineering/references/modern-lakehouse-modeling.md) covering what sits above the format. The queries and their execution — pruning, pushdown, the cost driver per engine — are [`query-optimization-and-production.md`](../../sql-data-engineering/references/query-optimization-and-production.md).
 
 **What is decided here.** The platform, its billing shape, and the storage/compute separation.
 
@@ -82,7 +82,7 @@ Two infrastructure-code specifics land here, because this is the archetype where
 
 ## 5. Serving-API hosting
 
-**What `pipelines-architecture-data-engineering` decides.** Whether to serve via an API at all — [`serving-pipeline-output.md`](../../pipelines-architecture-data-engineering/references/serving-pipeline-output.md) argues that for moving whole datasets a paginated API is among the worst mechanisms available, with a bulk export, a native share or a stream as the better answers. It also owns the contract, whose versioning follows [`data-contracts-and-schema-compatibility.md`](../../quality-data-engineering/references/data-contracts-and-schema-compatibility.md).
+**What `pipelines-architecture-data-engineering` decides.** Whether to serve via an API at all — [`serving-pipeline-output.md`](../../pipelines-architecture-data-engineering/references/serving-pipeline-output.md) argues that for moving whole datasets a paginated API is among the worst mechanisms available, with a bulk export, a native share or a stream as the better answers.
 
 **That file defers hosting here.** Out of scope for the whole suite remains the API service itself — framework, REST versus GraphQL versus gRPC, endpoint implementation, versioning mechanics, API-level auth — which is general backend engineering.
 
