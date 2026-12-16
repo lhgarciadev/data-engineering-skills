@@ -43,7 +43,7 @@ In Airflow specifically, putting large data in XCom is a classic antipattern. Ai
 > "They can have any serializable value..., but they are only designed for small amounts of data; do not use them to pass around large values, like dataframes."
 > — [XComs — Airflow Documentation](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/xcoms.html)
 
-XCom is for small metadata — a path, a watermark, a row count — not a DataFrame.
+XCom is for small metadata passed between the tasks of one run — a path, a partition id, a row count — not a DataFrame, and not state the next run depends on: an XCom is keyed by its DAG run, so a watermark belongs in a store that outlives the run (see `python-data-engineering`).
 
 ```python
 # Antipattern: shoving a full result set through XCom

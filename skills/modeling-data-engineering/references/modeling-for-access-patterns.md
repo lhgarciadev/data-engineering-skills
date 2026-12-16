@@ -48,7 +48,7 @@ This is related to, but distinct from, late-arriving facts, covered in [scd-and-
 
 ## Data mesh and domain ownership
 
-Modeling isn't decided centrally once access patterns become domain-specific: each domain models and owns its own data product to fit its own consumers — the orders domain might need an OLTP schema plus a dimensional mart, the catalog domain might need a DynamoDB single-table store, and neither needs the other's schema to agree beforehand. [quality-culture-and-governance.md](../../quality-data-engineering/references/quality-culture-and-governance.md) covers Data Mesh's data-as-a-product framing in depth — Dehghani's six qualities and the SLO-not-SLA citation discipline — and that ground isn't repeated here. The angle this file adds is the modeling-specific one: domain ownership means the domain, not a central team, decides which of the shapes in this skill actually fits its own product.
+Modeling isn't decided centrally once access patterns become domain-specific: each domain models and owns its own data product to fit its own consumers — the orders domain might need an OLTP schema plus a dimensional mart, the catalog domain might need a DynamoDB single-table store, and neither needs the other's schema to agree beforehand. The angle this file adds is the modeling-specific one: domain ownership means the domain, not a central team, decides which of the shapes in this skill actually fits its own product.
 
 ## Common mistakes
 

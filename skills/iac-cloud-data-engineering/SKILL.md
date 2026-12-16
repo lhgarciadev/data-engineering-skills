@@ -1,6 +1,6 @@
 ---
 name: iac-cloud-data-engineering
-description: Cloud infrastructure for data platforms — managed-service selection, sizing and the cost shape, identity, network placement and encryption around a data store, infrastructure code for resources that hold state, and the platform archetypes. Use when the warehouse bill tripled last month, when the pipeline can't reach the database, when a plan proposes to replace something that holds history, or when comparing MSK against Kinesis. Still applies when a general debugging or design skill also fits — that one supplies the method, this one the infrastructure-domain knowledge. If the question is a partition key, use streaming-data-engineering; if it is job tuning, spark-data-engineering; if it is schema design, modeling-data-engineering; if it is DAG design, pipelines-architecture-data-engineering.
+description: Cloud infrastructure for data platforms — managed-service selection, sizing and the cost shape, identity, network placement and encryption around a data store, infrastructure code for resources that hold state, and the platform archetypes. Use when the warehouse bill tripled last month, when the pipeline can't reach the database, when a plan proposes to replace something that holds history, or when comparing MSK against Kinesis. Still applies when a general debugging or design skill also fits — that one supplies the method, this one the infrastructure-domain knowledge. If the question is a partition key, use streaming-data-engineering; if it is schema design, modeling-data-engineering; if it is DAG design, pipelines-architecture-data-engineering. Not for Spark job tuning.
 ---
 
 # IaC and Cloud for Data Engineering
@@ -21,7 +21,7 @@ description: Cloud infrastructure for data platforms — managed-service selecti
 - Asking "how would we leave this vendor?", ideally before adoption rather than after
 - Designing or reviewing a whole platform stack — streaming tier, distributed compute, warehouse/lakehouse, serving store, serving-API hosting
 - Not for partition keys, ordering scope, `acks`, retention versus compaction, or a consumer falling behind — see `streaming-data-engineering`
-- Not for job-level tuning (shuffle, skew, join strategy, caching, executor and driver memory) — see `spark-data-engineering`
+- Not for job-level tuning (shuffle, skew, join strategy, caching, executor and driver memory)
 - Not for grain, dimensional design, SCDs, or the access-pattern model a serving store's keys encode — see `modeling-data-engineering`
 - Not for DAG design, orchestrator choice, backfills, or whether to serve output through an API at all — see `pipelines-architecture-data-engineering`
 - Not for query optimization, pruning or pushdown as query work — see `sql-data-engineering`
