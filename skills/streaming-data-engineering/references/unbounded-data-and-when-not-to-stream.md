@@ -12,7 +12,7 @@ That's the distinction that matters: **bounded vs unbounded**, not "batch is slo
 
 ## What the model says about batch and streaming — not the popular paraphrase
 
-A common shorthand for this topic is "batch is a special case of streaming." It's a tidy sentence, and it gets attributed to the paper that unified this area — which never wrote it, and frames the relationship differently.
+A common shorthand for this topic is "batch is a special case of streaming." The paper that unified this area frames the relationship differently.
 
 Akidau et al.'s "The Dataflow Model" (VLDB 2015) is explicit that it avoids exactly that framing. On bounded and unbounded data versus the streaming/batch label:
 
@@ -24,7 +24,7 @@ Two things fall out of that. First, "streaming" and "batch" describe *engines*, 
 
 That's the actual unification: not a subset relationship, but a shared vocabulary that makes engine choice a tuning decision instead of a rewrite. This is also why the same operations — grouping, windowing, aggregating — apply whether the input is a fixed file or a live topic; the model was built so that "how much of the data is here right now" doesn't change what operations mean, only how often results get emitted.
 
-If you want a directional claim instead of "irrelevant," the closest one on record comes from a different source — Akidau's own blog post, not the peer-reviewed paper: "well-designed streaming systems actually provide a strict superset of batch functionality" (Akidau, "Streaming 101," O'Reilly Radar, 2015). Be precise about what that does and doesn't settle, because the problem with the popular paraphrase is **attribution, not direction**. A superset of A over B is the mirror of "B is a special case of A," so "streaming provides a superset of batch functionality" and "batch is a special case of streaming" assert the same relationship — they are one claim, not two pointing opposite ways. What's unsourced is the wording: the phrase "special case" appears in neither the paper nor the blog post, so it can't be quoted as either one's. And the framing itself is the blog post's, not the paper's: the paper declines to rank the two at all and says the distinction of streaming or batch is "largely irrelevant" from the model's perspective. Use the superset sentence if you want a directional statement, attribute it to the blog post, and don't hand the "special case" wording to the paper. The practical takeaway for this skill is simpler than either framing: don't reach for streaming because it sounds architecturally superior. It isn't a promotion from batch. It's a different tool with a different cost profile, covered next.
+The practical takeaway: don't reach for streaming because it sounds architecturally superior. It isn't a promotion from batch. It's a different tool with a different cost profile, covered next.
 
 ## The trade that decides: latency against cost, operational burden, and reasoning difficulty
 
@@ -81,7 +81,6 @@ This is also the same trade that shows up one layer downstream, once a result ha
 
 | Mistake | Why it hurts | Fix |
 |---|---|---|
-| Treating "batch is a special case of streaming" as a quotable claim from the Dataflow paper | The paper explicitly declines that framing and calls the streaming/batch distinction "largely irrelevant" from the model's perspective (p. 1794) — the sentence is a later popularization, not the source | Cite the paper's actual position: a shared model makes engine choice a matter of correctness, latency, and cost, not a subset relationship |
 | Assuming "real-time" means milliseconds | Stakeholders use "real-time" to mean "not stale," which is almost always a minutes-scale requirement, not a milliseconds one | Ask for the actual number and the actual decision cadence before naming an architecture |
 | Choosing streaming because it sounds more advanced | Streaming is a deliberate trade of cost, operational burden, and reasoning difficulty for latency — not a strictly better version of batch | Default to batch; require a stated, decaying-value latency requirement before reaching for streaming |
 | Skipping the event-time correctness question because latency is already tight | A tight SLA and correct handling of late/out-of-order events are separate problems; conflating them can lead to over-building (a full streaming engine) when a wider batch window would have solved the correctness half alone | Evaluate latency and event-time correctness as two separate axes, not one bundled decision |

@@ -1,10 +1,10 @@
 # Procedural Extensions: PL/SQL, T-SQL, PL/pgSQL, and MySQL Stored Routines
 
-Everything else in this skill has been declarative — you describe the result set and let the engine's optimizer decide how to get there. Procedural extensions break that contract on purpose: Oracle's PL/SQL, SQL Server's T-SQL, PostgreSQL's PL/pgSQL, and MySQL's stored routines all let you write branching, looping, stateful code that lives and runs inside the database. That's a real capability, not a toy — but it's also where "I know SQL" quietly turns into "I wrote application code with worse tooling, no real test framework, and none of the composability a declarative query gives you for free." The senior default is: reach for a procedural block only when the logic genuinely cannot be expressed as a query — branching business rules that span multiple statements and need to persist intermediate decisions, side effects outside the row set (writing an audit trail, calling another object, reacting to something that isn't a set of rows), and admin/DBA scripting (maintenance jobs, metadata-driven schema changes, orchestration glue). If the task is "transform this row set," a window function, a CTE, or a `MERGE` almost always beats a hand-rolled loop — that's the rest of this skill. This file covers the remaining cases where a stored routine is the right tool, and the failure modes specific to each of the four dialects.
+Everything else in this skill has been declarative — you describe the result set and let the engine's optimizer decide how to get there. Procedural extensions break that contract on purpose: Oracle's PL/SQL, SQL Server's T-SQL, PostgreSQL's PL/pgSQL, and MySQL's stored routines all let you write branching, looping, stateful code that lives and runs inside the database. That's a real capability, not a toy — but it's also where "I know SQL" quietly turns into "I wrote application code with worse tooling, no real test framework, and none of the composability a declarative query gives you for free." The default is: reach for a procedural block only when the logic genuinely cannot be expressed as a query — branching business rules that span multiple statements and need to persist intermediate decisions, side effects outside the row set (writing an audit trail, calling another object, reacting to something that isn't a set of rows), and admin/DBA scripting (maintenance jobs, metadata-driven schema changes, orchestration glue). If the task is "transform this row set," a window function, a CTE, or a `MERGE` almost always beats a hand-rolled loop — that's the rest of this skill. This file covers the remaining cases where a stored routine is the right tool, and the failure modes specific to each of the four dialects.
 
 ## Block structure and fundamentals
 
-**Oracle PL/SQL** wraps everything in a block: `[DECLARE] BEGIN ... [EXCEPTION] END;`. `DECLARE` and `EXCEPTION` are both optional; `BEGIN`/`END` are not. `CREATE PROCEDURE` and `CREATE FUNCTION` are documented in Oracle's *SQL Language Reference*, not the *PL/SQL Language Reference* — a small but real filing distinction if you go looking for the syntax page. Two anchoring types are worth knowing cold: `%TYPE` ties a variable's type to a column or to an already-declared variable, and `%ROWTYPE` ties a variable to an entire row shape (table, view, or cursor). Neither inherits the underlying column's constraints or default value — they only borrow the datatype.
+**Oracle PL/SQL** wraps everything in a block: `[DECLARE] BEGIN ... [EXCEPTION] END;`. `DECLARE` and `EXCEPTION` are both optional; `BEGIN`/`END` are not. There are two anchoring types: `%TYPE` ties a variable's type to a column or to an already-declared variable, and `%ROWTYPE` ties a variable to an entire row shape (table, view, or cursor). Neither inherits the underlying column's constraints or default value — they only borrow the datatype.
 
 ```sql
 DECLARE
@@ -102,14 +102,13 @@ DELIMITER ;
 
 MySQL's cursors are also the most restricted of the four: read-only (no `WHERE CURRENT OF`), non-scrollable, with no real name of their own (the handler's `NOT FOUND` binding is what identifies "this cursor ran out"), and only one open per prepared statement — plus the ordering rule above, which is easy to get backwards the first time.
 
-**RBAR — Row-By-Agonizing-Row** is the term for looping over a cursor to do what a set-based statement should do instead. It is **community terminology, not vendor vocabulary** — coined by Jeff Moden on the SQLServerCentral forum in 2005 — and it should be attributed that way, not presented as something Microsoft or Oracle wrote in a manual.
+**RBAR — Row-By-Agonizing-Row** is the term for looping over a cursor to do what a set-based statement should do instead.
 
-Official "avoid row-by-row" guidance is uneven across the four, and the honest answer differs by engine:
+What the vendors document about its cost:
 
-- **Oracle**: yes, officially — the Bulk SQL and Bulk Binding documentation states explicitly that bulk SQL minimizes the context-switch overhead between the PL/SQL and SQL engines, with a significant improvement starting around as few as 4 rows.
-- **SQL Server**: yes, in the live cursor reference documentation — it notes the tempdb worktable overhead cursors carry and that a `WHILE` loop can replace a cursor in many cases. A stronger warning exists, but only in an archived Microsoft blog post, not in the current core reference.
-- **MySQL**: partial — the manual warns "for a large result set, retrieving its rows through a cursor might be slow," but that's a narrower performance note, not a general "prefer set-based SQL" recommendation.
-- **PostgreSQL**: **no official equivalent statement exists**. Avoiding row-by-row cursor loops on Postgres is community wisdom, not documented guidance — the same category this skill already applies to things like cold/warm-cache benchmarking pitfalls in the Spark skill or engine-specific gotchas elsewhere in this file. Don't attribute it to the PostgreSQL manual.
+- **Oracle**: bulk SQL minimizes the context-switch overhead between the PL/SQL and SQL engines, with a significant improvement starting around as few as 4 rows.
+- **SQL Server**: cursors carry tempdb worktable overhead, and a `WHILE` loop can replace a cursor in many cases.
+- **MySQL**: "for a large result set, retrieving its rows through a cursor might be slow."
 
 None of this means a cursor is always wrong. **SQL Server's own documentation describes scenarios where cursors are not just unavoidable but necessary**, and specifically recommends *firehose* cursors — fast-forward, read-only — for those cases. **PostgreSQL's documentation describes a genuine need for cursors** too: returning a large result set from a function via a `refcursor`, or paging through results without loading the entire set into memory at once. Oracle and MySQL both describe the cursor mechanism thoroughly but don't enumerate "when you actually need one" as explicitly as SQL Server and PostgreSQL do.
 
@@ -121,10 +120,13 @@ None of this means a cursor is always wrong. **SQL Server's own documentation de
 
 ```sql
 BEGIN TRY
+  BEGIN TRANSACTION;  -- without it each UPDATE commits on its own
   UPDATE accounts SET balance = balance - 100 WHERE account_id = 1;
   UPDATE accounts SET balance = balance + 100 WHERE account_id = 2;
+  COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH
+  IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
   THROW;  -- re-raises the original error; omitting this swallows it
 END CATCH;
 ```
@@ -137,7 +139,7 @@ None of the four make safe error handling automatic. Oracle requires the compile
 
 ## Transactions inside a routine
 
-**PostgreSQL draws the cleanest, most authoritative line of the four**, and it's the reason `PROCEDURE` exists there as a separate object from `FUNCTION` at all. Postgres's own documentation states it plainly: "While a function is called as part of a query or DML command, a procedure is called in isolation using the CALL command. A procedure can commit or roll back transactions during its execution ... A function cannot do that." The underlying reason is how each is invoked — a function is called as part of a query, while a procedure is called in isolation using `CALL` — so only the procedure form has a clean point to end and start a new transaction.
+**PostgreSQL draws the cleanest, most authoritative line of the four**, and it's the reason `PROCEDURE` exists there as a separate object from `FUNCTION` at all. Postgres's own documentation states it plainly: "While a function is called as part of a query or DML command, a procedure is called in isolation using the CALL command. A procedure can commit or roll back transactions during its execution ... A function cannot do that." The underlying reason is how each is invoked — a function is called as part of a query, while a procedure is called in isolation using `CALL` — so only the procedure form has a clean point to end and start a new transaction. Even in a procedure, `COMMIT` fails in two cases: when the `CALL` runs inside an open transaction block or is reached through a function or `SELECT`, and inside a block that has an `EXCEPTION` clause.
 
 The other three dialects express the same underlying split, just without a dedicated object to enforce it:
 
@@ -194,7 +196,7 @@ DEALLOCATE PREPARE dyn_stmt;
 
 ## T-SQL parameter sniffing
 
-This one is specific to SQL Server — none of the other three dialects has documented equivalent behavior. The mechanism: when a procedure or parameterized query is compiled, SQL Server builds and caches an execution plan based on the parameter values it saw *that first time*. If a later call passes very different values — a value that matches 2 rows vs. one that matches 2 million — the cached plan can be badly wrong for the new call, even though the query text is identical. Microsoft's current official term for this is **"parameter sensitivity"** (still commonly called "parameter sniffing," and the term itself is not wrong — it's just been formalized under the newer name).
+When a procedure or parameterized query is compiled, SQL Server builds and caches an execution plan based on the parameter values it saw *that first time*. If a later call passes very different values — a value that matches 2 rows vs. one that matches 2 million — the cached plan can be badly wrong for the new call, even though the query text is identical. Microsoft's current official term for this is **"parameter sensitivity"** (still commonly called "parameter sniffing," and the term itself is not wrong — it's just been formalized under the newer name).
 
 Documented mitigations: `OPTION (RECOMPILE)` to force a fresh plan every call, `OPTIMIZE FOR (@param = value)` to pin the compiled plan to a representative value, `OPTIMIZE FOR UNKNOWN` to compile against generic statistics instead of the actual first-seen value, the database-scoped `DISABLE_PARAMETER_SNIFFING` option, and assigning parameters to local variables inside the procedure before using them. That last option has a real tradeoff: using a local variable defeats sniffing, but the optimizer then falls back to generic heuristic row-count estimates instead of using the actual runtime value — you trade "possibly wrong for some callers" for "consistently approximate for everyone."
 
@@ -225,7 +227,7 @@ CREATE PACKAGE BODY emp_pkg IS
 END emp_pkg;
 ```
 
-## The senior framing
+## Summary
 
 The throughline of this entire skill has been declarative SQL — describe the result, let the engine figure out the plan. Procedural extensions are the escape hatch for the narrow slice of logic that genuinely can't be a query: branching business rules that span statements, admin and DBA scripting, side effects outside the row set. They are not a tool for row-by-row data transformation — that's RBAR, and reaching for a cursor loop where a set-based statement would do is almost always the wrong call, in any of the four dialects. The same discipline about not silently swallowing an error that this section applies at the database layer — Oracle's compiler warning, SQL Server's "propagate deliberately or it's gone," PostgreSQL's explicit `EXCEPTION` cost, MySQL's missing `UNDO` — has a direct counterpart one layer up, in application code.
 
@@ -233,10 +235,10 @@ The throughline of this entire skill has been declarative SQL — describe the r
 
 | Mistake | Why it hurts | Fix |
 |---|---|---|
-| Reaching for a cursor loop instead of a set-based rewrite | RBAR — row-by-row processing pays per-row overhead a single statement wouldn't; official guidance to avoid it exists for Oracle and SQL Server, is partial for MySQL, and doesn't exist at all for PostgreSQL (community wisdom there) | Rewrite as a single `UPDATE`/`MERGE`/window-function query; reserve cursors for the cases each vendor documents as genuinely needed (SQL Server firehose cursors, Postgres `refcursor` paging) |
+| Reaching for a cursor loop instead of a set-based rewrite | RBAR — row-by-row processing pays per-row overhead a single statement wouldn't | Rewrite as a single `UPDATE`/`MERGE`/window-function query; reserve cursors for the cases each vendor documents as genuinely needed (SQL Server firehose cursors, Postgres `refcursor` paging) |
 | Oracle `WHEN OTHERS` with no `RAISE` or `RAISE_APPLICATION_ERROR` | Silently swallows every unanticipated exception — and PL/SQL is the only one of the four with a compiler warning (`PLW-06009`) for exactly this | End every `WHEN OTHERS` handler in `RAISE` or `RAISE_APPLICATION_ERROR` |
 | Assuming a SQL Server `CATCH` block automatically returns the error to the caller | It doesn't — an empty or logging-only `CATCH` block hides the failure entirely | Explicitly `THROW` (or `RAISERROR`) inside `CATCH` to propagate |
-| Assuming a PL/pgSQL `FUNCTION` can `COMMIT`/`ROLLBACK` | Only `PROCEDURE` can — Postgres's own docs state a function cannot, by design, since it's invoked as part of a query | Use `CREATE PROCEDURE` and `CALL` when the routine needs to control transactions |
+| Assuming a PL/pgSQL `FUNCTION` can `COMMIT`/`ROLLBACK` | Only `PROCEDURE` can — Postgres's own docs state a function cannot, by design, since it's invoked as part of a query | Use `CREATE PROCEDURE` when the routine needs to control transactions, `CALL` it outside any open transaction, and keep `COMMIT` out of blocks with an `EXCEPTION` clause |
 | String-concatenated dynamic SQL instead of bound parameters | Classic SQL injection surface — all four vendors document the bind/parameterized form as the explicit defense | `EXECUTE IMMEDIATE ... USING` (Oracle), `sp_executesql` (SQL Server), `EXECUTE ... USING` (PL/pgSQL), `PREPARE ... EXECUTE ... USING` (MySQL) |
 | Ignoring T-SQL parameter sniffing when a procedure is fast for one caller and slow for another | The cached plan was compiled against the first-seen parameter values and may be a poor fit for others | `OPTION (RECOMPILE)`, `OPTIMIZE FOR`, `OPTIMIZE FOR UNKNOWN`, `DISABLE_PARAMETER_SNIFFING`, or local variables (accepting generic estimates as the tradeoff) |
 | Assuming MySQL has package-style code organization | MySQL's Chapter 27 "Stored Objects" lists procedures, functions, triggers, events, and views — no packages; `CREATE PACKAGE` is a MariaDB-only feature | Organize MySQL routines by naming convention or schema, not a package construct that doesn't exist |

@@ -24,11 +24,11 @@ Two yeses mean the cluster is optional for this job. Decide from the input size 
 
 **Trigger:** on Spark 3.0 or later, the task asks to salt a join, or to fix a join where one key carries a large share of the rows.
 
-Adaptive Query Execution splits an oversized sort-merge-join partition at runtime with no code change. `spark.sql.adaptive.enabled` is true by default since 3.2.0 and `spark.sql.adaptive.skewJoin.enabled` since 3.0.0. Hand-salting reimplements that split in code that is harder to read and easy to get wrong, so check first:
+Adaptive Query Execution splits an oversized join partition at runtime with no code change. `spark.sql.adaptive.enabled` is true by default since 3.2.0 and `spark.sql.adaptive.skewJoin.enabled` since 3.0.0. Hand-salting reimplements that split in code that is harder to read and easy to get wrong, so check first:
 
 1. Is AQE on in this job? Look for a setting that turns it off.
-2. Did it act? `explain("formatted")` shows `AdaptiveSparkPlan isFinalPlan=true`, and the Spark UI's SQL tab marks skewed partitions on the join.
-3. If it did not split, why? A partition is split only when it is larger than both `spark.sql.adaptive.skewJoin.skewedPartitionFactor` (default 5.0) times the median and `spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes` (default 256MB); the join must be a sort-merge join; and the skewed side must be one this join type can split.
+2. Did it act? In the final plan of a finished run (the Spark UI's SQL tab), a join that was split is named `SortMergeJoin(skew=true)`. `isFinalPlan=true` alone says only that the adaptive plan finished, not that it split anything.
+3. If it did not split, why? A partition is split only when it is larger than both `spark.sql.adaptive.skewJoin.skewedPartitionFactor` (default 5.0) times the median and `spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes` (default 256MB); the join must be a sort-merge join or, since 3.2, a shuffled hash join; and the skewed side must be one this join type can split.
 
 Salt when AQE is off and must stay off, when step 3 gives a reason it cannot apply, or when the check shows it ran and the stage is still skewed. Skew in a `groupBy` is outside it.
 

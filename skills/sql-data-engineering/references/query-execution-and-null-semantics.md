@@ -1,6 +1,6 @@
 # Query Execution Order and NULL Semantics
 
-Two ideas that order everything else in SQL, and the fastest way to tell a mid-level query writer from a senior one.
+Two ideas that order everything else in SQL.
 
 ## Logical execution order
 
@@ -10,7 +10,7 @@ SQL doesn't run in the order you write it. The logical processing order is:
 FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT
 ```
 
-Three consequences follow directly, and interviewers test all three:
+Three consequences follow directly:
 
 - **You can't reference a SELECT alias in WHERE — on PostgreSQL, MySQL, SQL Server, BigQuery, and Redshift.** WHERE runs before SELECT, so the alias doesn't exist yet:
   ```sql
@@ -36,7 +36,7 @@ Three consequences follow directly, and interviewers test all three:
   )
   SELECT * FROM ranked WHERE rn = 1;
   ```
-  On Snowflake, BigQuery, and Redshift, `QUALIFY` filters a window function's result directly, without the CTE wrap — see [window-functions.md](window-functions.md) for the syntax and why PostgreSQL/MySQL/SQL Server still need the CTE form.
+  On Snowflake, BigQuery, Redshift, and Fabric Warehouse, `QUALIFY` filters a window function's result directly, without the CTE wrap — see [window-functions.md](window-functions.md) for the syntax and why PostgreSQL/MySQL/SQL Server still need the CTE form.
 
 This underlying logical order — WHERE conceptually evaluated before SELECT, aggregates before HAVING, window functions after HAVING — holds across PostgreSQL, MySQL, SQL Server, Snowflake, BigQuery, and Redshift; it's ANSI logical processing, not an engine quirk. Snowflake's alias-in-WHERE support (above) doesn't change that order — it's a documented syntax convenience layered on top via expression substitution, not a different evaluation sequence.
 
@@ -66,7 +66,7 @@ Default to `NOT EXISTS` for anti-joins. Reach for `NOT IN` only when you can pro
 - `COALESCE(a, b, c)` returns the first non-NULL argument — the general-purpose default-value tool.
 - `NULLIF(a, b)` returns NULL if `a = b`, otherwise `a` — built specifically to defuse division by zero: `x / NULLIF(y, 0)` returns NULL instead of erroring when `y` is 0.
 
-## The senior framing
+## Summary
 
 NULLs aren't a syntax detail in data engineering — they're a data-quality problem wearing a syntax costume. A `NOT IN` written against a column that "usually" has no NULLs but occasionally does can silently empty a pipeline's output with no error, no warning, just zero rows downstream. Audit nullability on join/filter columns before writing the query, and default to `NOT EXISTS` over `NOT IN` as a habit, not a case-by-case judgment call.
 

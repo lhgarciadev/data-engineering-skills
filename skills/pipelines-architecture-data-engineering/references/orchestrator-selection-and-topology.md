@@ -12,13 +12,13 @@ This isn't about having a favorite — it's about naming the decision axes and t
 
 One live wrinkle worth knowing as of this writing: Prefect announced acquiring Dagster Labs in July 2026, with the combined company operating under the Prefect name from August 2026 — Dagster and Dagster+ are stated to continue as products, but factor this consolidation into any long-term vendor bet between the two.
 
-## The senior decision framework
+## The decision framework
 
 Not a ranking — the axes: team maturity and size, ecosystem and integrations needed, whether the asset-based model adds real value (do you actually care about lineage and per-dataset freshness?), operational complexity you can sustain, and what the team already operates. The honest closer: for most organizations, "the orchestrator your team already knows and operates well" beats the technically superior option in the abstract — the cost of migrating and operating something new rarely pays for itself on elegance alone.
 
 ## Deployment topology
 
-Where you find out whether someone has *operated* an orchestrator, not just written DAGs. Typical components, Airflow as the reference:
+Typical components, Airflow as the reference:
 
 - **Scheduler** — the brain: parses DAGs, evaluates dependencies, queues ready tasks. The critical component — its failure halts everything. Airflow has supported multiple simultaneous active schedulers (HA) since **Airflow 2.0.0** (AIP-15).
 - **Executor / Workers** — where tasks actually run. Executor choice is *the* topology decision:
@@ -32,12 +32,12 @@ This is about the infrastructure components that run DAGs, not where DAG *source
 
 ## Managed vs. self-hosted
 
-Managed offerings — Amazon MWAA, Google's managed Airflow service (documented under "Cloud Composer," with GCP's docs migrating toward the generic name "Managed Service for Apache Airflow"), Astronomer, Dagster+ (the current brand for what used to be called "Dagster Cloud"), and Prefect Cloud — take scheduler/DB/HA operations off your plate in exchange for cost and some flexibility. The senior framing: "do I want my team operating Airflow, or paying someone else to, so we can focus on the pipelines themselves?" For most teams, managed wins.
+Managed offerings — Amazon MWAA, Google's managed Airflow service (documented under "Cloud Composer," with GCP's docs migrating toward the generic name "Managed Service for Apache Airflow"), Astronomer, Dagster+ (the current brand for what used to be called "Dagster Cloud"), and Prefect Cloud — take scheduler/DB/HA operations off your plate in exchange for cost and some flexibility. The framing: "do I want my team operating Airflow, or paying someone else to, so we can focus on the pipelines themselves?" For most teams, managed wins.
 
 ## Dependency isolation
 
-The real problem with hundreds of DAGs on one orchestrator: task A needs `pandas 1.x`, task B needs `pandas 2.x`. The fix is per-task isolation — KubernetesExecutor with per-task images, or operators that run inside isolated containers/environments. This dependency-hell-between-pipelines problem is a genuine senior concern, not a hypothetical.
+The real problem with hundreds of DAGs on one orchestrator: task A needs `pandas 1.x`, task B needs `pandas 2.x`. The fix is per-task isolation — KubernetesExecutor with per-task images, or operators that run inside isolated containers/environments. This dependency-hell-between-pipelines problem is a genuine concern, not a hypothetical.
 
 ## The topology principle
 
-Separate the control plane from the data plane. The orchestrator — scheduler, workers, metadata — coordinates; heavy compute happens *outside* it, in the Spark cluster, in the warehouse, in a service, triggered by the task. An Airflow worker shouldn't be crunching a 100 GB DataFrame; it should be triggering and monitoring the Spark job that does. Conflating those planes — doing heavy work inside the worker — is the most common topology antipattern, and the one a senior interviewer is watching for.
+Separate the control plane from the data plane. The orchestrator — scheduler, workers, metadata — coordinates; heavy compute happens *outside* it, in the Spark cluster, in the warehouse, in a service, triggered by the task. An Airflow worker shouldn't be crunching a 100 GB DataFrame; it should be triggering and monitoring the Spark job that does. Conflating those planes — doing heavy work inside the worker — is the most common topology antipattern.

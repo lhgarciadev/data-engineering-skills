@@ -1,6 +1,6 @@
 # Window Functions
 
-The flagship topic — this is where window functions replace expensive self-joins and imperative logic with a single declarative pass, and where the line between mid-level and senior SQL is clearest.
+Window functions replace expensive self-joins and imperative logic with a single declarative pass.
 
 ## Anatomy
 
@@ -16,7 +16,7 @@ function() OVER (PARTITION BY ... ORDER BY ... frame_clause)
 
 ## Ranking: ROW_NUMBER vs RANK vs DENSE_RANK
 
-The difference is entirely in how ties are handled — and it's asked about almost every time:
+The difference is entirely in how ties are handled:
 
 | Function | Ties | Example output (two rows tied for 1st) |
 |---|---|---|
@@ -37,19 +37,19 @@ WITH ranked AS (
 SELECT * FROM ranked WHERE rn = 1;
 ```
 
-**CTE + `ROW_NUMBER` + filter to `rn = 1`** is the pattern behind CDC deduplication, "latest version of each row," and general duplicate cleanup. It should come out automatically — that fluency is a direct senior signal.
+**CTE + `ROW_NUMBER` + filter to `rn = 1`** is the pattern behind CDC deduplication, "latest version of each row," and general duplicate cleanup.
 
-### The QUALIFY shortcut (Snowflake, BigQuery, Redshift)
+### The QUALIFY shortcut (Snowflake, BigQuery, Redshift, Fabric Warehouse)
 
-On these three engines, `QUALIFY` filters directly on a window function's result in the same query — no wrapping CTE or subquery needed. The dedup example above collapses to one statement:
+On these engines, `QUALIFY` filters directly on a window function's result in the same query — no wrapping CTE or subquery needed. The dedup example above collapses to one statement:
 
 ```sql
 SELECT *
-FROM events
+FROM events e   -- Redshift requires the alias when QUALIFY directly follows FROM
 QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY updated_at DESC) = 1;
 ```
 
-`QUALIFY` sits logically after `HAVING` and after the window function's own evaluation, which is exactly why it works: it's a purpose-built filter stage for window-function results, the same way `HAVING` is a purpose-built filter stage for aggregates. **PostgreSQL, MySQL, and SQL Server do not have `QUALIFY`** — on those three engines the CTE-wrap-and-filter pattern above is not a stylistic choice, it's the only way to do it. Neither do Azure Synapse Analytics (dedicated SQL pools) or Microsoft Fabric Warehouse — both T-SQL-based, same restriction as SQL Server.
+`QUALIFY` sits logically after `HAVING` and after the window function's own evaluation, which is exactly why it works: it's a purpose-built filter stage for window-function results, the same way `HAVING` is a purpose-built filter stage for aggregates. **PostgreSQL, MySQL, and SQL Server do not have `QUALIFY`** — on those three engines the CTE-wrap-and-filter pattern above is not a stylistic choice, it's the only way to do it. Neither does Azure Synapse Analytics (dedicated SQL pools); Microsoft Fabric Warehouse does, although both are T-SQL-based.
 
 ### Top-N per group
 
@@ -79,25 +79,27 @@ FROM daily_sales;
 
 ## Running totals and moving averages: the frame clause
 
-This is the detail that separates someone who's used window functions from someone who actually understands them. A running total is:
+A running total is:
 
 ```sql
 SUM(amount) OVER (ORDER BY sale_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
 ```
 
-A 7-day moving average is:
+A moving average over the last 7 rows is:
 
 ```sql
 AVG(amount) OVER (ORDER BY sale_date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)
 ```
 
+That is a 7-day average only when the input has exactly one row per day with no missing dates, so aggregate to daily rows and fill the gaps from a calendar first.
+
 ### The RANGE vs ROWS trap
 
-When `ORDER BY` is present with no explicit frame, the default is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` — **not `ROWS`**. This holds for PostgreSQL, SQL Server, MySQL 8.0+, and BigQuery. `RANGE` treats every row *tied* on the `ORDER BY` value as occupying the same logical position: if two sales happen to fall on the same date, a "running total" over `ORDER BY sale_date` with the implicit `RANGE` default includes **both** tied rows' amounts at each of those rows — producing a total that jumps unexpectedly on tie dates instead of accumulating strictly row-by-row. `ROWS` counts one row at a time regardless of ties. Knowing that the default is `RANGE`, and where it bites, is one of the details that reliably impresses in a senior technical conversation.
+When `ORDER BY` is present with no explicit frame, the default is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` — **not `ROWS`**. This holds for PostgreSQL, SQL Server, MySQL 8.0+, and BigQuery. `RANGE` treats every row *tied* on the `ORDER BY` value as occupying the same logical position: if two sales happen to fall on the same date, a "running total" over `ORDER BY sale_date` with the implicit `RANGE` default includes **both** tied rows' amounts at each of those rows — producing a total that jumps unexpectedly on tie dates instead of accumulating strictly row-by-row. `ROWS` counts one row at a time regardless of ties.
 
-**Snowflake is the real exception, and it's more specific than "some engines differ":** for aggregate functions (`SUM`, `COUNT`, `AVG`, etc.) Snowflake's default *does* follow the ANSI `RANGE` default described above. But for value functions — `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE` — Snowflake's default frame is `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`. Snowflake's own documentation states this does **not** comply with the ANSI standard and recommends always specifying an explicit frame rather than relying on the default in any case. Name Snowflake specifically when this comes up — don't gesture vaguely at "engine differences."
+**Snowflake is the real exception, and it's more specific than "some engines differ":** for aggregate functions (`SUM`, `COUNT`, `AVG`, etc.) Snowflake's default *does* follow the ANSI `RANGE` default described above. But for value functions — `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE` — Snowflake's default frame is `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`. Snowflake's own documentation states this does **not** comply with the ANSI standard and recommends always specifying an explicit frame rather than relying on the default in any case.
 
-## The senior framing
+## Summary
 
 Window functions exist to avoid expensive self-joins and to express logic that would otherwise be imperative — deduplication, sessionization, row-to-row comparison — declaratively, in one pass. And always be explicit about the frame: the implicit `RANGE` default is a source of silent bugs in running totals the moment the ordering column has ties.
 

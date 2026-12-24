@@ -29,31 +29,33 @@ def extract(data_interval_start, data_interval_end):
 
 Check which timetable the DAG runs on before relying on that window. In Airflow 3 a bare cron string or preset in `schedule=` (`"@daily"`, `"0 5 * * *"`) resolves to `CronTriggerTimetable` by default (`[scheduler] create_cron_data_intervals` is `False`), and its runs carry `data_interval_start` equal to `data_interval_end`: both are the trigger time, so the function above receives an empty window. For a window that spans the period, schedule with `CronDataIntervalTimetable("@daily", timezone="UTC")`, or give `CronTriggerTimetable` an `interval=`.
 
+An asset-triggered run in Airflow 3 has no logical date and no data interval, so the function above fails with a `TypeError`. Take the window from the producer's run instead: each event in `triggering_asset_events` carries `source_dag_run.data_interval_start` and `source_dag_run.data_interval_end`. One run can receive several events, and those fields are only useful if the producer's own schedule gives it a window.
+
 And on the write side: overwrite-by-partition, not append. Append is the #1 source of duplicates on reprocessing.
 
 ## Backfills
 
 A backfill runs the pipeline over past dates — because you launched it today but need two years of history, or you found a bug and must reprocess an already-loaded month.
 
-Core claim: **a backfill is trivial if — and only if — every run is idempotent and parameterized by its window.** If your tasks meet that bar, backfilling is just asking the orchestrator to run the DAG over a date range; each run reprocesses its own partition and overwrites, with no duplication and no cross-contamination. If tasks don't meet that bar — `now()` calls, append-only writes — a backfill duplicates data or produces results that don't match the original run, and turns into a manual nightmare.
+Core claim: **a backfill is trivial if — and only if — every run is idempotent and parameterized by its window.** If your tasks meet that bar, backfilling is just asking the orchestrator to run the DAG over a date range; each run reprocesses its own partition and overwrites, with no duplication and no cross-contamination. In Airflow 3, redoing dates that already ran has to be requested: `airflow backfill create` defaults to `--reprocess-behavior none`, which only creates missing runs, so pass `--reprocess-behavior completed`. If tasks don't meet that bar — `now()` calls, append-only writes — a backfill duplicates data or produces results that don't match the original run, and turns into a manual nightmare.
 
 If what you're reprocessing is a stream rather than a set of date partitions — replaying a Kafka topic from an earlier offset because logic changed or a bug was found — that's the same engineering move on a different substrate, and [streaming-data-engineering's streaming-architecture-and-engines.md](../../streaming-data-engineering/references/streaming-architecture-and-engines.md#replay-is-the-streaming-form-of-backfill) owns it: replay from an offset, and why it makes Kappa's single-pipeline reprocessing work. The window mechanics on this page — parameterizing a run by its interval, determinism, overwrite-not-append, isolating the reprocessing from production — still apply; only the way the window gets addressed changes, from a partition to an offset range.
 
 ## Concurrency and load control
 
-Backfilling two years can launch hundreds of runs that saturate the warehouse or blow straight through the source API's rate limit. Bound the backfill's parallelism: Airflow's Pools and `max_active_runs` exist for exactly this — see `airflow-structure-and-reliability.md` for what each actually controls.
+Backfilling two years can launch hundreds of runs that saturate the warehouse or blow straight through the source API's rate limit. Bound the backfill's parallelism: in Airflow 3, use Pools and `airflow backfill create --max-active-runs N` (default 10). The DAG's own `max_active_runs` doesn't limit a backfill there; the two are applied independently. See `airflow-structure-and-reliability.md` for what each controls.
 
 ## Isolating backfills from production
 
-This is genuinely first-class in **Dagster**: it reserves a `dagster/backfill` tag, with an explicit `tag_concurrency_limits` example in `dagster.yaml`, so a backfill run is capped separately from live runs on the same shared resource. **Airflow has no equivalent documented pattern** — a direct check of Airflow's own Pools documentation turns up zero mentions of "backfill." In Airflow, isolating a backfill from production is something you build yourself, by combining generic primitives — a dedicated pool, a separate Celery queue, `--max-active-runs` on the backfill CLI command — not a recipe Airflow ships. Attribute this per orchestrator; don't present it as a universal Airflow feature.
+This is genuinely first-class in **Dagster**: it reserves a `dagster/backfill` tag, with an explicit `tag_concurrency_limits` example in `dagster.yaml`, so a backfill run is capped separately from live runs on the same shared resource. In **Airflow**, beyond the backfill's own `--max-active-runs`, isolating a backfill from production is something you build yourself from generic primitives, such as a dedicated pool or a separate Celery queue.
 
 ## Late-arriving data
 
 Backfilling is also the mechanism for absorbing late-arriving data: reprocessing the affected window once delayed data shows up, which connects directly to the late-arriving-fact patterns covered in [modeling-data-engineering's scd-and-dimension-patterns.md](../../modeling-data-engineering/references/scd-and-dimension-patterns.md#late-arriving-dimensions-and-facts) — reprocessing that window only produces correct numbers if the reprocessing logic looks up the dimension row that was effective at the time, not the dimension's current state at backfill time.
 
-## The `catchup` "scare" — corrected for current Airflow
+## `catchup`
 
-Older folklore (and some still-open community issues, e.g. GitHub #19461, #25615) warns about accidentally triggering a storm of runs through Airflow's `catchup` mechanism, which schedules every missed interval between a DAG's `start_date` and now when `catchup=True`. The mechanism is real, but "accidentally leaving catchup on" misdescribes current Airflow: `catchup_by_default` is **already `False`** in Airflow's current configuration defaults. The two real triggers today are: legacy code that sets `catchup=True` explicitly, or resuming a DAG that's been paused for a long time — Airflow's own docs call out the second case directly. Historically (Airflow 1.10.1's docs confirm this), catchup-like behavior genuinely *was* the scheduler's default — that framing holds as a "this used to be the trap" story, just not as a description of what ships today.
+With `catchup=True`, Airflow schedules every missed interval between a DAG's `start_date` and now, and does the same for the gap when a paused DAG is resumed. The default depends on the major version: `[scheduler] catchup_by_default` is `True` in 2.x and `False` in 3.x. A DAG that omits `catchup=` can therefore launch its whole backlog on 2.x, so set `catchup=` explicitly on every DAG.
 
 ## Dagster's partitions/backfills model
 
