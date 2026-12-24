@@ -149,3 +149,5 @@ Todo lo anterior queda **confirmado contra documentación oficial**, con los fla
 - La ausencia de columnas identity/auto-increment nativas en BigQuery se infiere por omisión en la sintaxis de `CREATE TABLE`, no por una afirmación explícita de Google.
 - El patrón "rename tabla vieja a nombre de respaldo, luego rename tabla nueva al nombre de producción" (sin DROP intermedio) para Redshift no es lo que documenta AWS — AWS documenta DROP+RENAME. Si el skill menciona la variante rename-rename, debe marcarse como adaptación del practicante.
 - La clasificación DDL/DML de `TRUNCATE` en Redshift es internamente inconsistente en la propia doc de AWS (aparece en ambas listas en la misma oración de la página de isolation levels) — reportar la ambigüedad tal cual, no resolverla arbitrariamente hacia un lado.
+
+**Corrección del 2026-12-24.** Esta nota dice que MySQL prohíbe `TRUNCATE TABLE` dentro de una transacción. No lo rechaza: lo ejecuta y confirma la transacción abierta, así que ni el `TRUNCATE` ni lo anterior se pueden deshacer. Fuente: manual de MySQL 8.4, `TRUNCATE TABLE` («causes an implicit commit»).

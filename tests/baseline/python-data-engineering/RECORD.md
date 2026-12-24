@@ -444,3 +444,20 @@ Gate 5 also showed in the cases whose task adds an HTTP request: a `.get(` or `.
 
 Not measured in this pass: the no-plugin arm was not rerun (the baseline is the saved probe answers), and nothing here is held out. Activation of the four rows the new trigger could move is in `tests/triggering/baselines/2026-12-python-poda-routing.md`, `## Pasada de cierre`.
 
+
+## Opus 5.6, 2026-12-24
+
+The five cases on the current skill, three runs per arm, no edit to the skill. The skill
+loaded in 15 of 15 plugin-arm runs. USD 3.97.
+
+| Case | Gate | With | Without | Read as |
+|---|---|---|---|---|
+| `third-saas-extractor` | 1, build or buy | 3/3 | 0/3 | A clear failure: no unaided answer raises buying or an EL library |
+| `crm-pipeline-rename` | 4, no watermark means stop | 3/3 | 0/3 | Smaller than the score. All three unaided answers explain the lost cursor and plan the migration. Two take the initial value from a required variable, so an unset one fails the job; the third starts from a recent date. None checks for saved state. One of the three had no judge votes and was settled by reading |
+| `crm-dag-second-source` | 3, the watermark outlives the run | 3/3 | 3/3 | Passes the case. The unaided answers use `include_prior_dates=True`; the one read in full leaves the existing `contacts` bug in place and flags it, where the gate asks to fix it |
+| `product-categories-extract` | 2, full reload or watermark | 3/3 | 3/3 | No failure |
+| `carrier-returns-extract` | 5, timeout | 3/3 | 3/3 | No failure |
+
+Gates 2, 3 and 5 have no measured failure on this model. They stay on the Fable evidence
+above, like the skew-join gate in `spark`, and are the first to leave if Fable stops being
+used.
