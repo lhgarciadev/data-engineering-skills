@@ -1,7 +1,5 @@
 # Engineering Query Patterns
 
-The patterns section — a set of idioms every data engineer should be able to produce from memory, not derive from scratch.
-
 A note on portability: the gaps-and-islands and sessionization examples below use PostgreSQL syntax for casts and interval arithmetic (`::int`, `INTERVAL '30 minutes'`) to keep the SQL concise. Neither runs unmodified elsewhere — BigQuery and SQL Server don't support `::` casts (use `CAST(x AS INT)`, or BigQuery's `SAFE_CAST`), and interval literals are engine-native (e.g., SQL Server has no `INTERVAL` type at all and needs `DATEADD`/`DATEDIFF`, BigQuery uses `INTERVAL 30 MINUTE` without quotes). Adapt the date/interval arithmetic to the target engine; the underlying window-function logic is portable even where the syntax isn't.
 
 ## Deduplication (canonical form)
@@ -35,8 +33,9 @@ Group events into sessions when the gap between them exceeds a threshold, by com
 WITH gaps AS (
   SELECT
     user_id,
+    event_id,
     event_time,
-    event_time - LAG(event_time) OVER (PARTITION BY user_id ORDER BY event_time) > INTERVAL '30 minutes'
+    event_time - LAG(event_time) OVER (PARTITION BY user_id ORDER BY event_time, event_id) > INTERVAL '30 minutes'
       AS is_new_session
   FROM events
 ),
@@ -44,14 +43,14 @@ sessions AS (
   SELECT
     *,
     SUM(CASE WHEN is_new_session OR is_new_session IS NULL THEN 1 ELSE 0 END)
-      OVER (PARTITION BY user_id ORDER BY event_time
+      OVER (PARTITION BY user_id ORDER BY event_time, event_id
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS session_id
   FROM gaps
 )
 SELECT * FROM sessions;
 ```
 
-The `session_id` running total needs the explicit `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` frame, not the implicit default — see [window-functions.md](window-functions.md)'s RANGE vs ROWS trap. Without it, two events tied on `event_time` would fall under the same `RANGE` peer group and get bumped into the new session together, corrupting the session boundary exactly on the ties you'd least expect it.
+Both windows need the same `ORDER BY`, with a unique tiebreaker (`event_id` here). On `event_time` alone, each window may order tied events differently, and the session start then lands on the wrong row.
 
 ## Pivoting and unpivoting
 
@@ -59,7 +58,7 @@ Pivot with conditional aggregation (see [aggregation-patterns.md](aggregation-pa
 
 ## Idempotent upserts with MERGE
 
-The pattern that makes a load idempotent — the piece a report-writing analyst rarely touches, but a data engineer has to own:
+The pattern that makes a load idempotent:
 
 ```sql
 MERGE INTO dim_customer t
@@ -72,24 +71,26 @@ WHEN NOT MATCHED THEN INSERT (customer_id, name, email)
 
 Re-running this doesn't duplicate rows — it updates what already exists and inserts what's new.
 
-**Version note:** `MERGE` is standard across SQL Server, Oracle, Snowflake, and BigQuery, but in **PostgreSQL it only exists from v15 (October 2022)** — anything older needs an `INSERT ... ON CONFLICT DO UPDATE` upsert instead. `MERGE ... RETURNING` (and `merge_action()` to tell which branch fired) wasn't added until **PostgreSQL 17 (September 2024)** — don't write a `RETURNING`-based `MERGE` example against a PG15/16 target.
+**Version note:** `MERGE` is standard across SQL Server, Oracle, Snowflake, and BigQuery, but in **PostgreSQL it only exists from v15 (October 2022)** — anything older needs an `INSERT ... ON CONFLICT DO UPDATE` upsert instead. `MERGE ... RETURNING` (and `merge_action()` to tell which branch fired) wasn't added until **PostgreSQL 17 (September 2024)** — don't write a `RETURNING`-based `MERGE` example against a PG15/16 target. MySQL has no `MERGE`: use `INSERT ... ON DUPLICATE KEY UPDATE`, which matches on the table's primary key or unique indexes.
 
 **Azure Synapse Analytics / Microsoft Fabric Warehouse note:** these two diverge sharply on `MERGE`, and the difference matters more than a version footnote — check which product you're actually targeting. Synapse dedicated SQL pools have supported `MERGE` since October 2020, but Microsoft's own docs still tag it **preview**, years later, with real restrictions: no `merge_hint` or `TOP`, `WHEN NOT MATCHED INSERT` doesn't work against `IDENTITY` columns, no table-value constructor in `USING`, and `WHEN NOT MATCHED BY TARGET` requires the target table to be `HASH`-distributed. Fabric Warehouse ships `MERGE` as a fully **generally available** feature with none of those dedicated-pool restrictions carried over. Since Fabric Warehouse is Microsoft's actively-developed successor to Synapse dedicated SQL pools (Microsoft's own migration guidance steers new workloads there), a `MERGE` pattern verified against one is not automatically safe on the other.
 
-**Oracle note:** Oracle has had `MERGE` since 9i, and Oracle's own reference is explicit that "MERGE is a deterministic statement: you cannot update the same row of the target table multiple times in the same MERGE statement." If the source produces more than one row matching the same target row, Oracle doesn't silently apply one and drop the rest — it raises `ORA-30926` ("unable to get a stable set of rows in the source tables"). Oracle also allows exactly one `WHEN MATCHED` and one `WHEN NOT MATCHED` clause per statement (each can carry its own conditional `WHERE`, and `WHEN MATCHED` can nest a `DELETE WHERE` that only removes rows the same statement just matched/updated) — there's no SQL-Server-style multiple conditional branches or `WHEN NOT MATCHED BY SOURCE`.
+**Deduplicate the source by key first.** When two source rows match the same target row, SQL Server, PostgreSQL, BigQuery, Oracle (`ORA-30926`), and Snowflake (by default; see `ERROR_ON_NONDETERMINISTIC_MERGE`) raise an error. When they match no target row, both are inserted.
+
+**Oracle note:** Oracle allows exactly one `WHEN MATCHED` and one `WHEN NOT MATCHED` clause per statement (each can carry its own conditional `WHERE`, and `WHEN MATCHED` can nest a `DELETE WHERE` that only removes rows the same statement just matched/updated) — there's no SQL-Server-style multiple conditional branches or `WHEN NOT MATCHED BY SOURCE`.
 
 ## Incremental extraction: the watermark pattern
 
-`MERGE` above solves the *write* side of incremental loading — once you have the changed rows, apply them idempotently. It doesn't solve the *read* side: how do you identify which rows are new or changed since the last run? That's the watermark (a.k.a. high-water-mark) pattern — a column holding either the last-updated timestamp or a monotonically incrementing key, filtered against the value captured at the end of the previous run:
+`MERGE` above solves the *write* side of incremental loading — once you have the changed rows, apply them idempotently. It doesn't solve the *read* side: how do you identify which rows are new or changed since the last run? That's the watermark (a.k.a. high-water-mark) pattern — a column holding either the last-updated timestamp or a monotonically incrementing key, filtered against the upper bound the previous run fixed before it started reading:
 
 ```sql
 SELECT *
 FROM orders
-WHERE updated_at > :last_watermark
+WHERE updated_at > :overlap_start   -- :last_watermark minus an overlap, explained below
   AND updated_at <= :current_watermark;
 ```
 
-**The boundary choice is a real trade-off, not a style preference.** An exclusive-lower/inclusive-upper boundary (`>` ... `<=`, shown above) never re-reads the same row twice, but risks a gap: if a transaction commits *after* `:current_watermark` was captured, yet its `updated_at` timestamp is *before* that value (a slow transaction racing the watermark read), the row falls outside this run's window — and the next run's `last_watermark` has already moved past it, so it's silently skipped. An inclusive-lower boundary (`>=`) avoids that gap by re-reading the boundary row on every sync, at the cost of guaranteed duplicate emission on each run — which then needs downstream dedup, exactly the CTE + `ROW_NUMBER()` pattern from the top of this file. Neither boundary is "correct" in the abstract; which risk you'd rather own (silent gap vs. duplicate-then-dedupe) is the actual decision.
+**Neither `>` nor `>=` recovers a row that commits late.** If a transaction sets `updated_at` before `:current_watermark` but commits after the extraction has read the table, this run misses the row and the next run's `:last_watermark` is already past it. `>=` doesn't help: it only re-reads rows equal to the boundary. Set `:overlap_start` to `:last_watermark` minus an overlap longer than the source's longest write transaction, and upsert by key so the re-read rows don't duplicate.
 
 The watermark value itself needs to persist between runs somewhere — a small control table is the simplest SQL-native option:
 
@@ -108,20 +109,20 @@ This is a polling pattern — it works against any source with a queryable `upda
 
 ## Full load (truncate-and-reload)
 
-Not every table needs incremental machinery. For small or infrequently-updated tables — most dimension tables, reference/lookup data — rebuilding the whole thing on every run is often simpler and just as fast as maintaining watermark state and upsert logic, and it can't drift out of sync with the source the way an incremental pipeline can if a run is ever silently skipped. Snowflake's own guidance states this directly: full table materialization is preferable for small, infrequently-updated tables, and incremental only pays off once the source is large and updates often; dbt's materialization guidance follows the same shape — start simple, add incrementality only once a full rebuild is measurably too slow.
+Not every table needs incremental machinery: a full rebuild keeps no watermark state and can't drift out of sync with the source. Which tables qualify is decided in Gate 2 of [`python-data-engineering`](../../python-data-engineering/SKILL.md); this section covers the SQL.
 
 **`TRUNCATE` is not a drop-in faster `DELETE`** — its transactional behavior genuinely diverges by engine, and assuming otherwise is the trap:
 
 | Engine | Rollback-able in a transaction? | Can run inside a transaction at all? |
 |---|---|---|
 | PostgreSQL | Yes — transaction-safe by design | Yes |
-| MySQL | No — implicit commit | **No** — DDL, cannot run inside a transaction |
+| MySQL | **No — implicit commit of the surrounding transaction** | Runs, but commits on execution |
 | SQL Server | Yes — DDL, but still fully rollback-able | Yes |
 | Snowflake | Classified as DML (like `DELETE`); no direct rollback example found in Snowflake's own docs, but the classification implies it behaves like one | Yes |
 | BigQuery | Yes — DML, supported inside multi-statement transactions | Yes |
 | Redshift | **No — commits the surrounding transaction immediately**, even mid-transaction | Runs, but commits on execution |
 
-**Redshift is the gotcha most likely to bite someone who assumes "Redshift is Postgres."** It isn't, here: `TRUNCATE` on Redshift commits the transaction it runs in, full stop — `BEGIN; TRUNCATE t; ROLLBACK;` leaves the table empty, the exact opposite of vanilla PostgreSQL's behavior. MySQL is the strictest in the other direction — `TRUNCATE TABLE` can't be issued inside a transaction at all, since it's DDL that drops and recreates the table under the hood (which is also why it resets `AUTO_INCREMENT`, unlike an unqualified `DELETE`). Both engines also reject `TRUNCATE` on a table with incoming foreign-key references, with no `CASCADE` escape hatch the way PostgreSQL has one.
+**On Redshift and MySQL, `TRUNCATE` commits the open transaction.** `BEGIN; TRUNCATE t; ROLLBACK;` leaves the table empty on both, the exact opposite of PostgreSQL, so don't assume "Redshift is Postgres" here. MySQL's `TRUNCATE TABLE` drops and recreates the table under the hood (which is also why it resets `AUTO_INCREMENT`, unlike an unqualified `DELETE`), and InnoDB rejects it on a table that other tables reference by foreign key, with no `CASCADE` escape hatch the way PostgreSQL has one. Redshift does truncate such tables.
 
 **The table above is only half the risk — the other half is at pipeline level, and no engine setting fixes it.** `TRUNCATE` followed by `INSERT` as two statements leaves the table **empty for as long as the load takes**, and if the load fails partway you are left with some tables reloaded and others empty. That second failure is *cross-table*, so per-statement transactional guarantees do not prevent it: it happens on PostgreSQL, where `TRUNCATE` rolls back cleanly, just as it does on Redshift. Ingestion tooling names the same trade-off from the other side — dlt ships three `replace` strategies whose entire difference is this: `truncate-and-insert` truncates first and inserts outside that transaction, `insert-from-staging` loads into staging and then truncates and inserts in one transaction, and `staging-optimized` buys speed by dropping and recreating the target, which takes any views or constraints on it along with it. That is the sharper argument for the swap pattern below, beyond downtime: it is the only shape that never publishes a partial state.
 
@@ -136,7 +137,7 @@ Not every table needs incremental machinery. For small or infrequently-updated t
 
 ## Slowly Changing Dimension Type 2
 
-When a dimension attribute changes and you need to preserve history, you don't overwrite — you **close out the current row** (set an end-date and `is_current = false`) and **insert a new row** for the changed version, keyed by a surrogate key rather than the natural key alone. The mechanics are a two-statement pattern (or a single `MERGE` that fires both branches), not a modeling exercise:
+When a dimension attribute changes and you need to preserve history, you don't overwrite — you **close out the current row** (set an end-date and `is_current = false`) and **insert a new row** for the changed version, keyed by a surrogate key rather than the natural key alone. The mechanics are two statements run in one transaction, not a modeling exercise:
 
 ```sql
 -- Step 1: close out the current row for any customer whose attributes changed
@@ -148,7 +149,7 @@ WHERE is_current = true
     FROM staging_customer s
     JOIN dim_customer d
       ON d.customer_id = s.customer_id AND d.is_current = true
-    WHERE s.email <> d.email OR s.address <> d.address
+    WHERE s.email IS DISTINCT FROM d.email OR s.address IS DISTINCT FROM d.address
   );
 
 -- Step 2: insert the new version as a fresh row, new surrogate key, open-ended
@@ -161,20 +162,7 @@ WHERE NOT EXISTS (
 );
 ```
 
-The same two branches collapse into a single `MERGE`, provided the engine's `MERGE` supports it — the `WHEN MATCHED` branch closes out the old row and the `WHEN NOT MATCHED` branch inserts the new one:
-
-```sql
-MERGE INTO dim_customer t
-USING staging_customer s
-ON t.customer_id = s.customer_id AND t.is_current = true
-WHEN MATCHED AND (t.email <> s.email OR t.address <> s.address) THEN
-  UPDATE SET end_date = CURRENT_DATE, is_current = false
-WHEN NOT MATCHED THEN
-  INSERT (customer_id, email, address, start_date, end_date, is_current)
-  VALUES (s.customer_id, s.email, s.address, CURRENT_DATE, NULL, true);
-```
-
-Note the `MERGE` form above only closes the old row — it does **not** insert the new version in the same statement (a single `MERGE` can't both update an existing row and insert a fresh row for the same match), so it still needs the `INSERT` from Step 2 run afterward. This is why SCD Type 2 is usually written as the explicit two-statement `UPDATE` + `INSERT` pattern rather than forced into one `MERGE`. Being able to produce this SQL from memory — not just describe validity dates and a current-row flag conceptually — is what separates someone who has built a warehouse from someone who has only queried one.
+`staging_customer` must hold one row per `customer_id`, or Step 2 inserts two current versions; deduplicate it first. `IS DISTINCT FROM` catches changes to or from NULL, which `<>` misses. It needs SQL Server 2022 or later, and on MySQL it is `NOT (a <=> b)`. MySQL also rejects a subquery that reads the table being updated, so write Step 1 there as `UPDATE ... JOIN`.
 
 This is the *implementation* side of SCD Type 2. For the *conceptual* side — when Type 2 is the right call versus Types 0/1/3/4/6, how surrogate keys and late-arriving facts/dimensions fit around it, and how a Type-2 dimension is used elsewhere in a star schema — see the `modeling-data-engineering` skill's [scd-and-dimension-patterns.md](../../modeling-data-engineering/references/scd-and-dimension-patterns.md).
 
@@ -186,9 +174,9 @@ This is the *implementation* side of SCD Type 2. For the *conceptual* side — w
 | Writing a `MERGE ... RETURNING` example without checking the Postgres version | Fails on PG15/16 — `RETURNING` support is PG17+ | Confirm target Postgres version, or use a separate `SELECT` to inspect affected rows on older versions |
 | Overwriting a dimension row in place when history matters | Loses the ability to report "as it was at the time" | SCD Type 2: close the old row, insert a new one, surrogate key |
 | Reaching for a self-join or procedural loop for gaps/islands or sessionization | Slower and far more code than the window-function idiom | Use the `ROW_NUMBER` subtraction trick (gaps/islands) or `LAG` + running sum (sessionization) |
-| A staging table with duplicate keys feeding a `MERGE` on Oracle | Raises `ORA-30926` — Oracle refuses to update the same target row twice in one `MERGE` | Deduplicate the source (see [window-functions.md](window-functions.md)'s `ROW_NUMBER` pattern) before the `MERGE`, don't rely on the engine to pick one |
+| A staging table with duplicate keys feeding a `MERGE` | Fails when both rows match one target row, and inserts both when they match none | Deduplicate the source (see [window-functions.md](window-functions.md)'s `ROW_NUMBER` pattern) before the `MERGE`, don't rely on the engine to pick one |
 | Assuming Synapse dedicated SQL pool's `MERGE` restrictions apply to Fabric Warehouse (or vice versa) | They diverge — Synapse dedicated's `MERGE` is still preview with real restrictions (no `IDENTITY` inserts, `HASH`-distribution required); Fabric's is GA with none of those | Verify against the specific product — Fabric Warehouse is the actively-developed successor, not a drop-in-identical rebrand |
 | Assuming Redshift's `TRUNCATE` is rollback-able because "Redshift is Postgres" | It commits the surrounding transaction immediately — the exact opposite of PostgreSQL's behavior | Verify per-engine before relying on `TRUNCATE` inside a transaction; never assume Redshift inherits PostgreSQL's semantics here |
-| Wrapping `TRUNCATE TABLE` in an explicit transaction on MySQL | Fails outright — MySQL's `TRUNCATE` is DDL and cannot run inside a transaction at all | Use `DELETE` if the statement genuinely needs to run inside a transaction on MySQL |
-| Treating an exclusive-lower watermark boundary (`>` ... `<=`) as risk-free | A transaction that commits after `:current_watermark` was captured, with an `updated_at` before it, is silently skipped and never reappears | Either accept the gap risk consciously, or switch to an inclusive-lower boundary and dedupe downstream |
+| Wrapping `TRUNCATE TABLE` in an explicit transaction on MySQL | It doesn't fail: it commits the open transaction, so neither the `TRUNCATE` nor anything before it can be rolled back | Use `DELETE` if the statement genuinely needs to run inside a transaction on MySQL |
+| Expecting `>=` instead of `>` to catch a row that commits late | Its `updated_at` is below the watermark, so both skip it and it never reappears | Re-read an overlap longer than the source's longest write transaction, and upsert by key |
 | Running `dbt run` after removing a column from an incremental model, without `--full-refresh` | Fails outright — dbt can't reconcile the target table's existing schema with the model | Run `--full-refresh` after any incremental-logic or column-removal change |

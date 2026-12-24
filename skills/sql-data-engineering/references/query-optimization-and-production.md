@@ -1,6 +1,6 @@
 # Query Optimization and Production
 
-Everything else in this skill is "knows SQL." This is "knows how to make SQL run fast and cheap at scale" — what actually separates a senior engineer's answer from a "let's just add an index" reflex.
+How to make SQL run fast and cheap at scale.
 
 ## Read the plan first
 
@@ -53,7 +53,7 @@ The mental model shifts here: cost and latency aren't governed by "query complex
 - **Azure Synapse Analytics (dedicated SQL pools)**: billed by provisioned **Data Warehouse Units** (DWU, or compute-DWU on Gen2) per hour the pool is running, at whatever size was provisioned — a fixed-capacity model, not consumption-based; the only way to stop the meter is to pause the pool.
 - **Microsoft Fabric Warehouse**: billed through Fabric's shared **Capacity Units (CUs)** — the same capacity pool used by Power BI, Data Factory, and every other Fabric workload, not a SQL-specific charge — tracked as Capacity Unit Seconds and smoothed over a rolling window rather than billed per query.
 
-The levers either way: partition/cluster by the filter column, materialize frequently-recomputed aggregates, avoid `SELECT *`, and filter early on the partition column. Distinguishing "BigQuery is bytes-scanned pricing, Snowflake is compute-time pricing correlated with bytes scanned" — instead of collapsing both into "pay for bytes scanned" — is what marks someone who has actually operated at scale with a real budget, rather than repeating a slogan.
+The levers either way: partition/cluster by the filter column, materialize frequently-recomputed aggregates, avoid `SELECT *`, and filter early on the partition column.
 
 ## Sargable rewrites
 
