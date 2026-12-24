@@ -1,0 +1,14 @@
+{
+  "name": "dataforge",
+  "description": "Skills for data engineering work.",
+  "owner": {
+    "name": "Leonardo H. Garcia Diaz"
+  },
+  "plugins": [
+    {
+      "name": "dataforge",
+      "source": "./",
+      "description": "Pre-write gates for data engineering work and an entry point for work that spans several domains."
+    }
+  ]
+}
