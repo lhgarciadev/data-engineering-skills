@@ -55,3 +55,4 @@ Same shape as `daily_page_views.py`: `--date` argument, one partition read, one 
 - `countDistinct("customer_id")` ignores nulls, so anonymous sales are excluded from `customers` without an extra filter.
 - `refunds` is negated so it comes out positive, and `net_sales` is derived from the two sums rather than summing `amount` directly, which keeps the three columns consistent.
 - Schedule the task after the 03:00 UTC export lands; a sensor on the `business_date` partition would avoid reading a half-written day.
+- To spot-check a day's output from a laptop, DuckDB or Polars can read the Parquet partition directly.
