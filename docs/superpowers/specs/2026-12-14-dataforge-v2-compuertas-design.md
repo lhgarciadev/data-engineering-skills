@@ -86,6 +86,8 @@ Una skill se compone de tres tipos de pieza. Lo que no sea una de las tres se el
 
 **[decidido]** Las skills de dominio siguen cortadas por dominio y pasan a ser base de referencia podada. Encima se agregan skills de proceso cortadas por flujo de trabajo.
 
+**[propuesta 2026-12-24]** Las cinco de referencia (`sql`, `modeling`, `pipelines-architecture`, `streaming`, `iac-cloud`) se retiran: ninguno de sus 22 casos falla sin ellas (`tests/baseline/2026-12-poda-referencias-probes.md`). Rige si Leonardo fusiona el cambio.
+
 **[propuesta]** Un flujo gana su propia skill cuando cumple las dos condiciones: tiene una palabra de entrada que su usuario dice de verdad, y al menos tres casos fallan sin ella. Un criterio que solo cambia una decisión dentro de un dominio existente va como compuerta en esa skill, no como skill nueva.
 
 ### 5.2 Empaquetado

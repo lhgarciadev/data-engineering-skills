@@ -1,6 +1,6 @@
 # Pre-commit gates
 
-Seven checks that used to be human discipline. Five of them had each already let a
+Six checks that used to be human discipline. Four of them had each already let a
 defect reach a commit at least once before this directory existed. The other two
 are preventive and marked as such below.
 
@@ -8,7 +8,6 @@ are preventive and marked as such below.
 |---|---|---|
 | Local username leak | `/home/<user>/`, `/Users/<user>/`, and the sanitised `-home-<user>-dev-` form that appears inside scratchpad paths | Twice in implementation plans, and in two research docs that had already been pushed |
 | Phantom skill reference | a `*-data-engineering` name with no matching directory under `skills/` | The phantom-invocation bug: a body naming a skill nobody could load |
-| Stale "no skill yet" claim | text asserting a data-engineering domain has no skill in the suite | The README still said 8 of 9 after the suite closed at 9/9 |
 | Reference file over 3500 words | any `skills/*/references/*.md` file exceeding the 3500-word ceiling | `event-time-windows-and-watermarks.md` shipped at 3503 words, past the 1600-3500 band its own delivery declared |
 | Chain extractor drift | the three copies of the `jq` filter that defines "the skill fired" no longer agree, checked whenever one of the three scripts is staged | Nowhere yet — preventive. The three agreed when the gate landed; what earned it is that this filter is the operational definition of the measurement, so a divergence makes the two harnesses disagree about what they measured with nothing to reveal it |
 | Frontmatter over the 1024-byte cap | any `skills/*/SKILL.md` whose frontmatter block, counted in bytes, exceeds 1024 | Nowhere yet — this is the one gate here that is preventive. Every skill delivery since 2026-08-07 checked the cap by hand, and it held; what earned the gate is that `pipelines-architecture` sits at 1021 bytes and `streaming` at 1015, so the next added clause breaks discovery in silence |

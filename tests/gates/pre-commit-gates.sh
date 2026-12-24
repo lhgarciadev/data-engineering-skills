@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pre-commit gates for the dataforge skills suite.
 #
-# Seven checks. Most have already let a defect reach a commit at least once; the
+# Six checks (3 left with the reference skills; the numbers did not move). Most have already let a defect reach a commit at least once; the
 # rest guard a quantity nobody can judge by eye. They ran as human discipline
 # until now; this script is what stops them depending on someone remembering.
 #
@@ -55,12 +55,20 @@ fi
 # The name must be preceded by a real delimiter. Without that guard this fired
 # on `printf 'GATE\tspark-data-engineering'`, reading the `t` of the tab escape
 # as part of the name.
+#
+# Skills retired on purpose may still be named under tests/ and docs/, which are
+# dated records. Anywhere a reader can act on the name, they fail like the rest.
 # ---------------------------------------------------------------------------
+RETIRED=" sql-data-engineering modeling-data-engineering pipelines-architecture-data-engineering streaming-data-engineering iac-cloud-data-engineering "
 PHANTOMS=$(echo "$FILES" | while read -r f; do
   case "$f" in tests/gates/*) continue ;; esac
   [ -f "$f" ] || continue
   grep -ohE '(^|[ `"'"'"'(/:,])[a-z0-9]+(-[a-z0-9]+)*-data-engineering\b' "$f" 2>/dev/null \
-    | sed -E 's/^[ `"'"'"'(/:,]//'
+    | sed -E 's/^[ `"'"'"'(/:,]//' \
+    | while read -r name; do
+        case "$f" in tests/*|docs/*) [[ "$RETIRED" == *" $name "* ]] && continue ;; esac
+        echo "$name"
+      done
 done | sort -u | while read -r name; do
   [ -d "skills/$name" ] || echo "$name"
 done)
@@ -68,28 +76,6 @@ if [ -n "$PHANTOMS" ]; then
   fail "referencias a skills que no existen bajo skills/."
   echo "$PHANTOMS" | sed 's/^/    /'
 fi
-
-# ---------------------------------------------------------------------------
-# Gate 3: claims that a data-engineering domain has no skill.
-#
-# True until 2026-08-08; false afterwards, because the suite closed at 9/9.
-# Specs and plans are exempt: they are dated records of what was true when they
-# were written, and several of them quote the phrase in order to forbid it.
-# Everything a reader can act on — skills, README, docs outside those two
-# directories — is in scope.
-# ---------------------------------------------------------------------------
-DEAD=$(echo "$FILES" | while read -r f; do
-  case "$f" in
-    tests/gates/*|docs/superpowers/plans/*|docs/superpowers/specs/*) continue ;;
-  esac
-  [ -f "$f" ] || continue
-  grep -Hn -iE 'no skill in this suite|has no skill yet|is planned but does not exist|IaC/cloud skill is planned' "$f" 2>/dev/null
-done)
-if [ -n "$DEAD" ]; then
-  fail "afirma que un dominio no tiene skill. La suite esta completa en 9/9."
-  echo "$DEAD" | sed 's/^/    /'
-fi
-
 
 # ---------------------------------------------------------------------------
 # Gate 4: a reference file over the 3500-word ceiling.
