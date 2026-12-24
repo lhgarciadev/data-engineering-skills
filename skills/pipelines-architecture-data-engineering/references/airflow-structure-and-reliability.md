@@ -2,7 +2,7 @@
 
 ## TaskFlow API
 
-The modern authoring style, introduced in **Airflow 2.0**: decorate Python functions with `@task` and Airflow wires the dependencies and passes XCom automatically through the return value, instead of the old `PythonOperator` plus manual `xcom_push`/`xcom_pull` ceremony. Cleaner, more testable, less boilerplate. Knowing both styles exist — classic operators and TaskFlow — and when each fits, signals you're current.
+The modern authoring style, introduced in **Airflow 2.0**: decorate Python functions with `@task` and Airflow wires the dependencies and passes XCom automatically through the return value, instead of the old `PythonOperator` plus manual `xcom_push`/`xcom_pull` ceremony. Cleaner, more testable, less boilerplate.
 
 ```python
 from airflow.sdk import dag, task
@@ -25,7 +25,7 @@ ingestion_pipeline()
 
 ## TaskGroups — and why SubDAGs are gone
 
-For grouping tasks logically and visually (an "ingestion" section, a "transform" section), use **TaskGroups**. SubDAGs weren't just deprecated — they were **removed in Airflow 3.0**; Airflow's own migration notes describe them as "Replaced by TaskGroups, Assets, and Data Aware Scheduling," and `SubDagOperator` no longer resolves in the current stable API reference at all. The reasoning behind the removal is accurately documented, not folklore: a SubDAG ran inside a single pool/concurrency slot, which could deadlock itself waiting on its own children. If you're maintaining a 2.x codebase you may still encounter one; on 3.x it's simply gone. Saying "SubDAGs, because they're deprecated" is dated — saying "TaskGroups, because SubDAGs were removed over the deadlock risk" is current.
+For grouping tasks logically and visually (an "ingestion" section, a "transform" section), use **TaskGroups**. SubDAGs weren't just deprecated — they were **removed in Airflow 3.0**; Airflow's own migration notes describe them as "Replaced by TaskGroups, Assets, and Data Aware Scheduling," and `SubDagOperator` no longer resolves in the current stable API reference at all. The reason for the removal: a SubDAG ran inside a single pool/concurrency slot, which could deadlock itself waiting on its own children. If you're maintaining a 2.x codebase you may still encounter one; on 3.x it's simply gone.
 
 ```python
 from airflow.sdk import task_group
@@ -49,7 +49,7 @@ cluster >> work >> teardown.as_teardown(setups=cluster)
 
 ## Dynamic DAG generation (the factory pattern)
 
-When you have 50 nearly-identical pipelines (one ingestion per source table), you don't write 50 files — you write a template that generates DAGs from configuration (a YAML per source). This cuts duplication and makes maintenance uniform. The senior caveat: this generator code runs on *every* parse (see the antipattern below), so it must be lightweight and deterministic — Airflow's own Best Practices guide connects this exact point directly to the top-level-code warning.
+When you have 50 nearly-identical pipelines (one ingestion per source table), you don't write 50 files — you write a template that generates DAGs from configuration (a YAML per source). This cuts duplication and makes maintenance uniform. The caveat: this generator code runs on *every* parse (see the antipattern below), so it must be lightweight and deterministic — Airflow's own Best Practices guide connects this exact point directly to the top-level-code warning.
 
 ## Testing a DAG
 
@@ -87,27 +87,7 @@ def assert_dag_dict_equal(source, dag):
         assert task.downstream_task_ids == set(downstream_list)
 ```
 
-**Test a task's actual behavior** — the highest-rigor layer: run the DAG for real, against a single logical date, and assert on the result:
-
-```python
-import pendulum
-from airflow.sdk import DAG, TaskInstanceState
-
-def test_my_custom_operator_execute_no_trigger(dag):
-    TEST_TASK_ID = "my_custom_operator_task"
-    with DAG(
-        dag_id="my_custom_operator_dag",
-        schedule="@daily",
-        start_date=pendulum.datetime(2021, 9, 13, tz="UTC"),
-    ) as dag:
-        MyCustomOperator(task_id=TEST_TASK_ID, prefix="s3://bucket/some/prefix")
-
-    dagrun = dag.test()
-    ti = dagrun.get_task_instance(task_id=TEST_TASK_ID)
-    assert ti.state == TaskInstanceState.SUCCESS
-```
-
-`dag.test()` actually executes the DAG locally against a single run and returns a real `DagRun` you can inspect — closer to an integration test than a unit test, and the right tool when you need to know the task did the right thing, not just that the graph is shaped correctly.
+**Test a task's actual behavior** — the highest-rigor layer: run the DAG for real, against a single logical date, and assert on the result. `dag.test()` actually executes the DAG locally against a single run and returns a real `DagRun` you can inspect — an integration test, which on 3.x needs a metadata database and a DAG Airflow can serialize, and the right tool when you need to know the task did the right thing, not just that the graph is shaped correctly.
 
 One thing not to reach for: a `dag.test_cycle()` public method. It shows up in older community examples, but it isn't part of Airflow's current public API for user DAG tests — cycles are rejected when Airflow parses and bags the DAG, not something your test needs to assert separately — and Airflow's own current test-writing guidance doesn't feature a standalone cycle check at all.
 
@@ -115,14 +95,14 @@ One thing not to reach for: a `dag.test_cycle()` public method. It shows up in o
 
 **Pools** are the resource-protection pattern: a pool caps how many tasks hit a shared, finite resource at once. Give the pool `external_api` 5 slots, and even if the DAG wants to fire 200 calls in parallel, only 5 run at a time. This is the mechanism that makes a large backfill safe against the systems it depends on — the concurrency control promised in `idempotency-and-backfills.md`, made concrete.
 
-Task-level reliability config: `retries`, `retry_delay`, `retry_exponential_backoff` (accepts a float multiplier too, not just a boolean), `execution_timeout` (kills a hung task before it blocks everything). `max_active_runs` is a **DAG-level** setting, not a task-level one — it prevents overlapping runs from stepping on each other's data. `priority_weight` rounds out the set.
+Task-level reliability config: `retries`, `retry_delay`, `retry_exponential_backoff` (accepts a float multiplier too, not just a boolean), `execution_timeout` (kills a hung task before it blocks everything). `max_active_runs` is a **DAG-level** setting, not a task-level one — it prevents overlapping runs from stepping on each other's data. In 3.x it doesn't limit backfill runs, which have their own `--max-active-runs`. `priority_weight` rounds out the set.
 
 For observability: `on_failure_callback` fires alerts (Slack/PagerDuty) on failure — unchanged and current. The `sla`/`sla_miss_callback` mechanism you may have read about is **removed in Airflow 3.0**, replaced by **Deadline Alerts**, which are still **experimental as of 3.1**. Don't present `sla` as a universally current mechanism without checking the major version — name both explicitly: `sla_miss_callback` on 2.x, Deadline Alerts (experimental) on 3.x.
 
 ## The most dangerous topology antipattern: top-level code
 
-Everything written outside a task — in the module's top level — executes on *every DAG parse*, which happens on every scheduler heartbeat (every few seconds), not just when the DAG actually runs. Put an API call, a heavy query, or `pandas.read_csv` there, and you hammer that system thousands of times a day and slow down the entire scheduler. Airflow's own Best Practices page states this directly:
+Everything written outside a task — in the module's top level — executes on *every DAG parse*, which happens every 30 seconds by default (`min_file_process_interval`), not just when the DAG actually runs. Put an API call, a heavy query, or `pandas.read_csv` there, and you hammer that system thousands of times a day and slow down the entire scheduler. Airflow's own Best Practices page states this directly:
 
 > `expensive_api_call` is executed each time the Dag file is parsed, which will result in suboptimal performance in the Dag file processing.
 
-The rule: the top level only defines structure; all I/O and all compute go inside a task. This is one of the errors a senior interviewer actively probes for, and it connects straight back to the governing principle of the whole topic — the orchestrator coordinates, it doesn't compute.
+The rule: the top level only defines structure; all I/O and all compute go inside a task. It connects straight back to the governing principle of the whole topic — the orchestrator coordinates, it doesn't compute.

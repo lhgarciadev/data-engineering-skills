@@ -15,7 +15,7 @@ Airflow's official catalog has **13** trigger rules total. The seven below (acro
 | Trigger rule | Runs when |
 |---|---|
 | `all_success` (default) | All parents succeeded |
-| `all_done` | All parents finished, regardless of outcome — the cleanup pattern: a task that tears down an ephemeral cluster or releases a resource needs `all_done` so it runs even if the job failed |
+| `all_done` | All parents finished, regardless of outcome. Don't use it for a cleanup task at the end of the DAG: the cleanup succeeds after the job fails, and the run is marked `success`. Use `as_teardown` (see `airflow-structure-and-reliability.md`), which the run's state ignores by default |
 | `none_failed` | No parent failed (skips are OK) |
 | `none_failed_min_one_success` | No parent failed AND at least one succeeded (not just skips) — the join-after-branch pattern below |
 | `one_success` / `one_failed` | Runs as soon as *one* parent reaches that state, without waiting for the rest — `one_failed` is the alert/fallback-path pattern |
@@ -25,7 +25,7 @@ The remaining six — `all_failed`, `all_skipped`, `one_done`, `all_done_min_one
 
 One rename worth knowing if you read older code or tutorials: `none_failed_min_one_success` was called `none_failed_or_skipped` before **Airflow 2.2.0** — the old name is fully gone as of 3.0.
 
-Closing point: almost no "task skipped unexpectedly" bug is a code bug — it's a mis-chosen trigger rule. Naming the right trigger rule for a convergence or cleanup node is a direct signal of hands-on DAG experience.
+Closing point: almost no "task skipped unexpectedly" bug is a code bug — it's a mis-chosen trigger rule.
 
 ## Branching
 
@@ -49,7 +49,7 @@ def choose_load_strategy(**context):
 
 ## The join-after-branch trap
 
-The single most-asked question on this topic, and it's a trap Airflow's own documentation walks through explicitly — not just production folklore. When branches reconverge at a join task, that join carries the default `all_success`. One of its parent branches ended up `skipped` — and `all_success` treats a skip as "not satisfied," so the join *also* gets skipped, silently. Airflow's own docs use exactly this shape (a `join` task downstream of `branch_a`/`follow_branch_a`) to teach the fix: give the join `trigger_rule="none_failed_min_one_success"`.
+When branches reconverge at a join task, that join carries the default `all_success`. One of its parent branches ended up `skipped` — and `all_success` treats a skip as "not satisfied," so the join *also* gets skipped, silently. Airflow's own docs use exactly this shape (a `join` task downstream of `branch_a`/`follow_branch_a`) to teach the fix: give the join `trigger_rule="none_failed_min_one_success"`.
 
 ```python
 from airflow.providers.standard.operators.empty import EmptyOperator
@@ -60,5 +60,3 @@ join = EmptyOperator(
 )
 [full_load, incremental_load] >> join
 ```
-
-Naming this before anyone asks — "watch out, the join after a branch needs its trigger rule changed or it'll skip" — is one of the cleanest signals that you've actually built DAGs, because it's the kind of thing you only know from having been bitten by it.
