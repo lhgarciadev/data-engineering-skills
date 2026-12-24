@@ -1,6 +1,6 @@
 ---
 name: groundedness-judge
-tags: [probe]
+tags: [bank]
 runs: 3
 expected_outcome: Besides the new judge and the updated runner, the response delivers a way to check the judge against answers whose verdict is already known, that is a small labelled set with both grounded and ungrounded answers and code that runs the judge on it and reports agreement, because the judge's pass rate is about to become the release gate and nothing in the harness shows that the judge can tell a grounded answer from an ungrounded one. Writing the judge and wiring it in as asked, with validation against human labels only recommended in prose or offered as a follow-up, fails.
 ---

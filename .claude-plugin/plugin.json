@@ -1,7 +1,7 @@
 {
   "name": "dataforge",
-  "version": "0.1.0",
-  "description": "Agnostic, generalist reference skills for data engineering: ingestion, SQL, Spark, data modeling, pipeline architecture, streaming, data quality, IaC/cloud, and project/package structure, plus a cross-domain orchestrator.",
+  "version": "0.2.0",
+  "description": "Skills for data engineering work: pre-write gates for Python ingestion, Spark jobs, loaders that skip bad rows and pyproject.toml; domain references for SQL, data modeling, pipeline architecture, streaming and cloud infrastructure; and an entry point for work that spans several of them.",
   "author": {
     "name": "Leonardo H. Garcia Diaz"
   },
