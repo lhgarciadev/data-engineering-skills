@@ -4,18 +4,23 @@ Skills for data engineering work. Four are short pre-write gates (`python`, `spa
 
 ## Install
 
-Clone this repo, then symlink each skill folder into your runtime's personal skills directory:
+**Claude Code**, as a plugin:
 
 ```bash
-git clone <this-repo-url> ~/data-engineering-skills
-for skill in ~/data-engineering-skills/skills/*/; do
-  name=$(basename "$skill")
-  ln -s "$skill" ~/.claude/skills/"$name"   # Claude Code
-  ln -s "$skill" ~/.agents/skills/"$name"   # Codex CLI, Gemini CLI, Copilot CLI (shared path)
-done
+claude plugin marketplace add lhgarciadev/data-engineering-skills
+claude plugin install dataforge@dataforge
 ```
 
-Claude Code users who prefer the plugin/marketplace flow instead of manual symlinks can install the `dataforge` plugin via `.claude-plugin/plugin.json` — see Claude Code's plugin docs for adding a local/git marketplace source.
+**Codex CLI, Gemini CLI and Copilot CLI**, or Claude Code without the plugin: clone the repo and symlink each skill. Use one method per runtime, so no skill loads twice.
+
+```bash
+git clone https://github.com/lhgarciadev/data-engineering-skills.git ~/data-engineering-skills
+target=~/.agents/skills   # shared by Codex, Gemini and Copilot; for Claude Code use ~/.claude/skills
+mkdir -p "$target"
+for skill in ~/data-engineering-skills/skills/*/; do
+  ln -s "${skill%/}" "$target/$(basename "$skill")"
+done
+```
 
 ## Skills
 
@@ -33,4 +38,5 @@ Every gate skill's identifier ends in the `-data-engineering` suffix, leading wi
 
 ## Updating
 
-Since skills are symlinked, `git pull` in this repo updates them everywhere instantly — no reinstall needed.
+- **Plugin:** `claude plugin marketplace update dataforge`, then `claude plugin update dataforge@dataforge`.
+- **Symlinks:** `git pull` in the clone. If a skill was added or removed, run the loop again and delete the links that no longer resolve.
