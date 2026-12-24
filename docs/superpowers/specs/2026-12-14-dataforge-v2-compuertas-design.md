@@ -1,6 +1,6 @@
 # Especificación de diseño · dataforge v2: de enciclopedia a compuertas
 
-**Fecha:** 2026-12-14 · **Versión:** 1.1 · **Estado:** aprobada por Leonardo García el 2026-12-14 en su versión 1.0; la 1.1 cambia el §7.2, el §7.4 y el §7.5 tras verificar el ejecutor, y esos tres cambios esperan su visto bueno
+**Fecha:** 2026-12-14 · **Versión:** 1.1 · **Estado:** aprobada por Leonardo García el 2026-12-14 en su versión 1.0; la 1.1 cambia el §7.2, el §7.4 y el §7.5 tras verificar el ejecutor, y rige desde el 2026-12-24 por su autorización general para cerrar los pendientes
 **Responsable y evaluador:** Leonardo H. García Díaz
 **Reemplaza a:** `2026-07-28-suite-skills-ingenieria-datos-design.md` como diseño vigente de la suite. Las specs por skill (2026-07-28 a 2026-08-08) quedan como registro de cómo se construyó cada una.
 **Plan asociado:** `docs/superpowers/plans/2026-12-14-dataforge-v2-fase-0-1.md`, que cubre solo las fases 0 y 1.

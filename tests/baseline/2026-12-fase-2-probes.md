@@ -170,7 +170,7 @@ what exposed the judge noise.
 `claude plugin validate .` passes; `tests/gates/pre-commit-gates.sh --all` exits 0.
 Activation: `tests/triggering/baselines/2026-12-fase-2-routing.md`.
 
-**Not kept.** The 19 other probe cases were deleted with this change; they are in git at
+**Not kept.** The 20 other probe cases were deleted with this change; they are in git at
 `7ae4900`. The results JSON of the 15 probes of the five untouched skills were deleted
 from disk by mistake during that cleanup (they were git-ignored), so the rows of those
 skills in the table above can no longer be re-derived without rerunning them.

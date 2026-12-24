@@ -1,6 +1,6 @@
 # data-engineering-skills
 
-Agnostic, generalist reference skills for data engineering — ingestion, SQL, Spark, data modeling, pipeline architecture, streaming, data quality, IaC/cloud, and project/package structure — plus an orchestrator that fans out to the relevant domain(s) for cross-cutting tasks. Works across Claude Code, Codex CLI, Gemini CLI, and GitHub Copilot CLI.
+Skills for data engineering work, in two kinds. Four are short pre-write gates (`python`, `spark`, `quality`, `project-structure`): each gate covers a decision a strong model was measured getting wrong without it. Five are domain references (`sql`, `modeling`, `pipelines-architecture`, `streaming`, `iac-cloud`). An entry-point skill, `data-engineering`, handles work that spans several of them. Works across Claude Code, Codex CLI, Gemini CLI, and GitHub Copilot CLI.
 
 ## Install
 
@@ -33,7 +33,7 @@ Claude Code users who prefer the plugin/marketplace flow instead of manual symli
 
 | `iac-cloud-data-engineering` | Managed-service selection and the six axes that decide it, sizing and the cost shape (per-hour, per-request, per-GB-scanned, per-GB-stored, egress), service identity, network placement and encryption around a data store, infrastructure code for resources that hold state, and the five platform archetypes |
 
-All 9 domain skills are shipped. See `docs/` for the design specs.
+All 9 domain skills are shipped. See `docs/` for the design specs. The cases behind each gate, and the probes that found nothing to fix (including analytics and AI work), are recorded in `tests/baseline/`.
 
 Every domain skill's identifier ends in the `-data-engineering` suffix, leading with its domain word (the orchestrator is just `data-engineering`), so none of them collide with unrelated `python`/`sql`/etc. skills you may already have installed elsewhere — `~/.claude/skills/` and `~/.agents/skills/` are flat, shared namespaces. The plugin itself is named `dataforge` — kept distinct from the orchestrator's `data-engineering` so a marketplace install never doubles up as `dataforge:data-engineering` colliding with anything.
 
