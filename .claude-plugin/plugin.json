@@ -1,6 +1,6 @@
 {
   "name": "dataforge",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Skills for data engineering work: pre-write gates for Python ingestion, Spark jobs, loaders that skip bad rows, shared schemas and pyproject.toml; an entry point for work that spans several of them; and research of tool facts in official sources.",
   "author": {
     "name": "Leonardo H. Garcia Diaz"
