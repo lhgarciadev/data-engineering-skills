@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import shutil
+import tempfile
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -14,6 +15,7 @@ from bench.stack import Result, Stack
 CASES = Path(__file__).parent.parent / "cases"
 CACHE = Path.home() / ".cache/dataforge-bench"
 TOKEN_FILE = Path.home() / ".config/dataforge-bench/env"
+TOKEN_NAME = "CLAUDE_CODE_OAUTH_TOKEN"
 BUDGET_USD = 15.0
 TIMEOUT_S = 45 * 60
 MODEL = "claude-opus-5-6"
@@ -55,41 +57,67 @@ def run_agent(case: str, run_id: str, max_usd: float) -> RunInfo:
 
 def run_witness(case: str, max_usd: float = 0.50) -> RunInfo:
     """Asks a cheap model what it can see, to prove the box carries nothing of the user's."""
-    return _run(CASES / case, "witness", max_usd, "haiku", WITNESS_PROMPT, [])
+    return _run(CASES / case, _unused("witness", os.listdir(CACHE / "runs") if (CACHE / "runs").exists() else []), max_usd, "haiku", WITNESS_PROMPT, [])
+
+
+def _unused(name: str, taken) -> str:
+    """The name, or the first numbered variant nobody took."""
+    candidate, number = name, 1
+    while candidate in taken:
+        number += 1
+        candidate = f"{name}-{number}"
+    return candidate
+
+
+def _read_token() -> bytes:
+    if TOKEN_FILE.stat().st_mode & 0o077:
+        raise PermissionError(f"{TOKEN_FILE} is readable by others; run chmod 600 on it")
+    for line in TOKEN_FILE.read_text().splitlines():
+        name, _, value = line.partition("=")
+        if name.strip() == TOKEN_NAME and value.strip():
+            return value.strip().encode()
+    raise ValueError(f"{TOKEN_FILE} has no {TOKEN_NAME}")
 
 
 def _run(case_dir: Path, run_id: str, max_usd: float, model: str, prompt: str, material: list[Path]) -> RunInfo:
-    if TOKEN_FILE.stat().st_mode & 0o077:
-        raise PermissionError(f"{TOKEN_FILE} is readable by others; run chmod 600 on it")
-    secrets = [line.split("=", 1)[1].strip().encode() for line in TOKEN_FILE.read_text().splitlines() if "=" in line]
+    token = _read_token()
     spend = load_spend()
     if sum(spend.values()) + max_usd > BUDGET_USD + 1e-9:
         raise BudgetExceeded(f"USD {sum(spend.values()):.2f} spent, {max_usd:.2f} more would pass {BUDGET_USD:.2f}")
     folder = CACHE / "runs" / run_id
-    workspace, trace = folder / "workspace", folder / "trace.jsonl"
-    workspace.mkdir(parents=True)  # fails if the run exists: a paid run is never overwritten
-    for path in material:
-        shutil.copy(path, workspace)
+    if folder.exists():
+        raise FileExistsError(f"{folder} exists; a paid run is never overwritten")
+    charge = _unused(run_id, spend)  # a deleted folder does not give its money back
 
     command = [
         "claude", "-p", prompt, "--model", model, "--max-budget-usd", str(max_usd),
         "--permission-mode", "bypassPermissions", "--disallowedTools", "WebSearch", "WebFetch",
         "--no-session-persistence", "--output-format", "stream-json", "--verbose",
     ]
-    with Stack(case_dir, admin=False, seed=SEED) as stack:
-        # Charged in full before starting, so a crash of the bench cannot hide a paid run.
-        save_spend(spend | {run_id: max_usd})
-        started = time.monotonic()
-        result = stack.exec(workspace, command, TIMEOUT_S, {}, env_file=TOKEN_FILE)
-        minutes = round((time.monotonic() - started) / 60, 1)
+    # The box can see the path of its mount, so it works in a folder that says nothing.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
+        workspace = Path(scratch, "work")
+        workspace.mkdir()
+        for path in material:
+            shutil.copy(path, workspace)
+        with Stack(case_dir, admin=False, seed=SEED) as stack:
+            folder.mkdir(parents=True)
+            trace = folder / "trace.jsonl"
+            # Charged in full before starting, so a crash of the bench cannot hide a paid run.
+            save_spend(spend | {charge: max_usd})
+            started = time.monotonic()
+            try:
+                result = stack.exec(workspace, command, TIMEOUT_S, {}, env_file=TOKEN_FILE,
+                                    logs=(trace, folder / "stderr.txt"))
+            finally:
+                _keep(workspace, folder)
+                _redact(folder, token)
+            minutes = round((time.monotonic() - started) / 60, 1)
 
     final = _final_event(result.stdout)
     cost = final["total_cost_usd"] if final else max_usd
-    save_spend(spend | {run_id: cost})
-    trace.write_text(result.stdout)
-    (folder / "stderr.txt").write_text(result.stderr)
-    _redact(folder, secrets)
-    info = RunInfo(cost, minutes, _outcome(result, final), workspace, trace, result.memory_peak_mb)
+    save_spend(spend | {charge: cost})
+    info = RunInfo(cost, minutes, _outcome(result, final), folder / "workspace", trace, result.memory_peak_mb)
     (folder / "run.json").write_text(json.dumps(asdict(info), indent=2, default=str) + "\n")
     return info
 
@@ -117,17 +145,22 @@ def _outcome(result: Result, final: dict | None) -> Outcome:
     return "error" if final["is_error"] else "complete"
 
 
-def _redact(folder: Path, secrets: list[bytes]) -> None:
+def _keep(workspace: Path, folder: Path) -> None:
+    try:
+        shutil.copytree(workspace, folder / "workspace", symlinks=True)
+    except shutil.Error as error:  # a socket or a pipe; the rest is already copied
+        (folder / "not-copied.txt").write_text(str(error))
+
+
+def _redact(folder: Path, token: bytes) -> None:
     """The agent can read its own token, so it may have written it anywhere."""
     for root, _, names in os.walk(folder):
         for path in (Path(root, name) for name in names):
             if path.is_symlink() or not path.is_file():
                 continue
-            content = clean = path.read_bytes()
-            for secret in secrets:
-                clean = clean.replace(secret, b"[REDACTED]")
-            if clean != content:
-                path.write_bytes(clean)
+            content = path.read_bytes()
+            if token in content:
+                path.write_bytes(content.replace(token, b"[REDACTED]"))
 
 
 def main() -> None:

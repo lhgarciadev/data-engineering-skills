@@ -115,6 +115,8 @@ class Handler(BaseHTTPRequestHandler):
             self._answer(lambda: self._invoices(dict(parse_qsl(url.query, keep_blank_values=True))))
         elif url.path == "/_admin/truth" and self.server.admin:
             self._answer(self._truth)
+        elif url.path == "/_admin/fault" and self.server.admin:
+            self._answer(self._fault_status)
         else:
             self._send(404, {"error": "not found"})
 
@@ -182,6 +184,10 @@ class Handler(BaseHTTPRequestHandler):
         with self.server.lock:
             self.server.set_fault(body["mode"], int(body.get("page", 0)))
         return 200, {}
+
+    def _fault_status(self) -> tuple[int, dict]:
+        with self.server.lock:
+            return 200, {"reached": self.server.served > self.server.fault_page}
 
     def _answer(self, handle) -> None:
         try:

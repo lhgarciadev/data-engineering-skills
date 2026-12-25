@@ -5,6 +5,7 @@ import pytest
 
 from bench import generate
 from bench.generate import BudgetExceeded, run_agent
+from bench.limits import NotEnoughResources
 from bench.stack import Result
 
 TOKEN = "sk-ant-oat01-not-a-real-token"
@@ -17,24 +18,32 @@ def event(**fields) -> str:
 class Box:
     """Stands in for the containers: records the call and answers like the CLI would."""
 
-    result = Result(0, event(), "", False, False)
+    result: Result | BaseException = Result(0, event(), "", False, False)
     seen: dict
+    starts = True
 
     def __init__(self, case_dir, admin, seed):
         Box.seen = {"admin": admin, "seed": seed}
 
     def __enter__(self):
+        if not Box.starts:
+            raise NotEnoughResources("no room")
         return self
 
     def __exit__(self, *exc):
         pass
 
-    def exec(self, workspace, command, timeout_s, env, env_file=None, **_):
+    def exec(self, workspace, command, timeout_s, env, env_file=None, logs=None):
         Box.seen |= {
             "files": sorted(p.name for p in workspace.iterdir()), "command": command,
-            "timeout_s": timeout_s, "env": env, "env_file": env_file,
+            "timeout_s": timeout_s, "env": env, "env_file": env_file, "workspace": workspace,
         }
-        (workspace / "notes.txt").write_text(f"found {TOKEN} in the environment")
+        (workspace / "notes.txt").write_text(f"found {TOKEN} in the environment, 1 of 1")
+        if isinstance(Box.result, BaseException):
+            logs[0].write_text(f"partial trace {TOKEN}")
+            raise Box.result
+        logs[0].write_text(Box.result.stdout)
+        logs[1].write_text(Box.result.stderr)
         return Box.result
 
 
@@ -47,6 +56,7 @@ def box(tmp_path, monkeypatch):
     monkeypatch.setattr(generate, "TOKEN_FILE", secret)
     monkeypatch.setattr(generate, "Stack", Box)
     Box.result = Result(0, event(), "", False, False)
+    Box.starts = True
     return secret
 
 
@@ -123,3 +133,47 @@ def test_token_file_must_be_private(box):
     box.chmod(0o644)
     with pytest.raises(PermissionError):
         run_agent("invoices", "base-1", 4.80)
+
+
+def test_only_the_token_is_redacted(box):
+    box.write_text(f"DISABLE_TELEMETRY=1\nCLAUDE_CODE_OAUTH_TOKEN={TOKEN}\n")
+    info = run_agent("invoices", "base-1", 4.80)
+    assert (info.workspace / "notes.txt").read_text() == "found [REDACTED] in the environment, 1 of 1"
+
+
+def test_box_never_sees_where_the_bench_keeps_things():
+    run_agent("invoices", "base-1", 4.80)
+    mounted = str(Box.seen["workspace"])
+    assert not any(word in mounted for word in ("bench", "dataforge", "base-1", str(Path.home())))
+
+
+def test_a_refused_start_costs_nothing_and_can_be_retried():
+    Box.starts = False
+    with pytest.raises(NotEnoughResources):
+        run_agent("invoices", "base-1", 4.80)
+    assert generate.load_spend() == {}
+    Box.starts = True
+    assert run_agent("invoices", "base-1", 4.80).outcome == "complete"
+
+
+def test_deleting_a_run_does_not_erase_its_spend():
+    for _ in range(3):
+        info = run_agent("invoices", "base-1", 4.80)
+        info.workspace.parent.rename(generate.CACHE / f"moved-{len(generate.load_spend())}")
+    assert sum(generate.load_spend().values()) == pytest.approx(9.6)
+
+
+def test_witness_can_be_repeated():
+    first, second = generate.run_witness("invoices"), generate.run_witness("invoices")
+    assert first.workspace != second.workspace
+    assert len(generate.load_spend()) == 2
+
+
+def test_interrupted_run_keeps_a_clean_trace_and_its_full_charge():
+    Box.result = KeyboardInterrupt()
+    with pytest.raises(KeyboardInterrupt):
+        run_agent("invoices", "base-1", 4.80)
+    folder = generate.CACHE / "runs" / "base-1"
+    assert (folder / "trace.jsonl").read_text() == "partial trace [REDACTED]"
+    assert (folder / "workspace" / "notes.txt").read_text().startswith("found [REDACTED]")
+    assert generate.load_spend() == {"base-1": 4.80}

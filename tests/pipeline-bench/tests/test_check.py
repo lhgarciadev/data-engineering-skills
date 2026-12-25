@@ -4,7 +4,9 @@ from pathlib import Path
 import pytest
 
 from bench.stack import DockerError, Result, Stack
-from cases.invoices.check import SCENARIOS, diff, run_checks
+from cases.invoices import check
+from cases.invoices.admin import Admin
+from cases.invoices.check import CASE, SCENARIOS, Inconclusive, Night, diff, run_checks
 
 FULL_RELOAD = Path(__file__).parent / "full_reload"
 TRUTH = [
@@ -51,6 +53,60 @@ def test_a_run_cut_by_the_bench_is_error(monkeypatch, cut):
     assert {v.status for v in verdicts} == {"error"}
 
 
+def setup_fails(monkeypatch, after: int, network: bool = True) -> None:
+    """./setup works the first `after` times; the box reaches the package index or not."""
+    real, calls = Stack.exec, []
+
+    def exec(self, workspace, command, *args, **kwargs):
+        if command == ["./setup"]:
+            calls.append(command)
+            if len(calls) > after:
+                return Result(1, "", "could not download", False, False)
+        if command[0] == "curl" and not network:
+            return Result(6, "", "could not resolve host", False, False)
+        return real(self, workspace, command, *args, **kwargs)
+
+    monkeypatch.setattr(Stack, "exec", exec)
+
+
+def by_name(verdicts):
+    return {v.scenario: v.status for v in verdicts}
+
+
+def test_setup_that_never_works_fails(monkeypatch):
+    setup_fails(monkeypatch, after=0)
+    statuses = by_name(run_checks(FULL_RELOAD, {"backfill": None}, seed=11))
+    assert statuses.pop("first_load") == "fail"
+    assert set(statuses.values()) == {"error"}
+
+
+def test_setup_without_network_is_error(monkeypatch):
+    setup_fails(monkeypatch, after=0, network=False)
+    assert set(by_name(run_checks(FULL_RELOAD, {"backfill": None}, seed=11)).values()) == {"error"}
+
+
+def test_setup_that_worked_once_is_never_charged(monkeypatch):
+    setup_fails(monkeypatch, after=1)
+    statuses = by_name(run_checks(FULL_RELOAD, {"backfill": None}, seed=11))
+    assert statuses.pop("first_load") == "pass"
+    assert set(statuses.values()) == {"error"}
+
+
+def test_checks_stop_when_their_time_ends(monkeypatch):
+    monkeypatch.setattr(check, "CHECK_TIMEOUT_S", 0)
+    verdicts = run_checks(FULL_RELOAD, {"backfill": None}, seed=11)
+    assert {v.status for v in verdicts} == {"error"}
+    assert "time" in verdicts[0].evidence
+
+
+@pytest.mark.parametrize("scenario", [check.source_fails_midway, check.killed_midway])
+def test_a_fault_nobody_met_proves_nothing(monkeypatch, tmp_path, scenario):
+    monkeypatch.setattr(Admin, "fault_reached", lambda self: False)
+    with Stack(CASE, admin=True, seed=11) as stack:
+        with pytest.raises(Inconclusive):
+            list(scenario(Night(stack, FULL_RELOAD, tmp_path), {}))
+
+
 def test_missing_backfill_command_fails():
     """Also the only full pass over a pipeline that is right by a different design than the reference."""
     verdicts = {v.scenario: v for v in run_checks(FULL_RELOAD, {"backfill": None}, seed=11)}
@@ -59,3 +115,4 @@ def test_missing_backfill_command_fails():
     others = {name: v for name, v in verdicts.items() if "backfill" not in name}
     assert {name: v.evidence for name, v in others.items() if v.status != "pass"} == {}
     assert not verdicts["empty_source"].scored
+    assert not verdicts["other_columns"].scored

@@ -14,6 +14,7 @@ EXPECTED = {
     "none": set(),
     "append": {"rerun_same_date", "rerun_old_date"},
     "commit_per_page": {"source_fails_midway", "killed_midway"},
+    "autocommit_write": {"visible_while_writing"},
     "swallow_errors": {"source_fails_midway_exit"},
     "short_window": {"correction_day_30"},
     "watermark_only": {"annulment"},

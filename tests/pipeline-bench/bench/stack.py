@@ -4,6 +4,7 @@ Every container and network carries the label dataforge-bench=1, and cleanup
 touches nothing else.
 """
 
+import signal
 import subprocess
 import sys
 import tempfile
@@ -89,6 +90,10 @@ def memory_mb(container: str) -> int:
     return (int(current) - int(dict(line.split() for line in stat.splitlines())["inactive_file"])) >> 20
 
 
+def _stop(number: int, frame) -> None:
+    raise SystemExit(128 + number)
+
+
 class Stack:
     def __init__(self, case_dir: Path, admin: bool, seed: int):
         self.case_dir = case_dir.resolve()
@@ -113,17 +118,26 @@ class Stack:
         wait_for_room(available)
         if labelled_containers():
             raise AlreadyRunning("bench containers exist; stop the other run or use: python -m bench.stack clean")
+        # A kill or a closed terminal ends like Ctrl-C does: with an exception that cleans up.
+        self._handlers = {s: signal.signal(s, _stop) for s in (signal.SIGTERM, signal.SIGHUP)}
+        self._handlers[signal.SIGINT] = signal.getsignal(signal.SIGINT)
         try:
             docker("build", "-q", "-t", TOOLBOX_IMAGE, "--label", f"{LABEL}-image=1", str(TOOLBOX_DIR))
             docker("network", "create", "--label", f"{LABEL}=1", self._network)
             self._start_services()
         except BaseException:
-            clean()
+            self.__exit__()
             raise
         return self
 
     def __exit__(self, *exc) -> None:
-        clean()
+        for number in self._handlers:
+            signal.signal(number, signal.SIG_IGN)  # a second Ctrl-C must not stop the cleaning
+        try:
+            clean()
+        finally:
+            for number, handler in self._handlers.items():
+                signal.signal(number, handler)
 
     def reset(self) -> None:
         """Empty database, and a source back at its first day with the same seed."""
@@ -133,11 +147,13 @@ class Stack:
         self._wait_for_source()
 
     def exec(self, workspace: Path, command: list[str], timeout_s: int, env: dict[str, str],
-             home: Path | None = None, env_file: Path | None = None) -> Result:
+             home: Path | None = None, env_file: Path | None = None,
+             logs: tuple[Path, Path] | None = None) -> Result:
         """Run a command in a new box with the workspace mounted at /work.
 
         With home, what the command writes in its home directory stays in that folder.
-        Secrets go in env_file, never in env, which other processes can read.
+        Secrets go in env_file, never in env, which other processes can read. With logs,
+        both streams are written there as they arrive, so an interruption keeps them.
         """
         env = {"DATABASE_URL": self.database_url, "SOURCE_URL": self.source_url, **env}
         box = docker(
@@ -146,12 +162,16 @@ class Stack:
             *(("-v", f"{home.resolve()}:/home/agent") if home else ()),
             *(arg for key, value in env.items() for arg in ("-e", f"{key}={value}")),
             *(("--env-file", str(env_file)) if env_file else ()),
-            TOOLBOX_IMAGE, *command,
+            # The loop below enforces the limit; this one holds if this process is killed outright.
+            TOOLBOX_IMAGE, "timeout", "--signal=KILL", str(timeout_s + 30), *command,
         )
         timed_out = swapping = False
         peak = 0
         try:
-            with tempfile.TemporaryFile("w+") as out, tempfile.TemporaryFile("w+") as err:
+            with (
+                logs[0].open("w+b") if logs else tempfile.TemporaryFile() as out,
+                logs[1].open("w+b") if logs else tempfile.TemporaryFile() as err,
+            ):
                 p = subprocess.Popen(
                     ["docker", "start", "-a", box],
                     stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True,
@@ -169,8 +189,8 @@ class Stack:
                 exit_code, killed = docker("inspect", "-f", "{{.State.ExitCode}} {{.State.OOMKilled}}", box).split()
                 out.seek(0)
                 err.seek(0)
-                return Result(int(exit_code), out.read(), err.read(), timed_out,
-                              swapping or killed == "true", peak)
+                stdout, stderr = (stream.read().decode(errors="replace") for stream in (out, err))
+                return Result(int(exit_code), stdout, stderr, timed_out, swapping or killed == "true", peak)
         finally:
             docker("rm", "-fv", box, check=False)
 

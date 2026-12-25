@@ -124,6 +124,14 @@ def test_error_reaches_a_client_that_asks_day_by_day(source):
     assert status(lambda: source.page(issued_from=days[3], issued_to=days[3])) == 500
 
 
+def test_reports_whether_a_client_met_the_fault(source):
+    source.fault("error_after_page", 2)
+    source.page(page=1), source.page(page=2)
+    assert not source.fault_reached()
+    status(lambda: source.page(page=3))
+    assert source.fault_reached()
+
+
 def test_hang_after_page_releases_on_none(source):
     source.fault("hang_after_page", 1)
     source.page(page=1)
@@ -157,5 +165,6 @@ def test_admin_is_hidden_without_flag(serve):
         lambda: public.annul("x", "2026-01-01"),
         lambda: public.fault("none"),
         lambda: public.truth(),
+        lambda: public.fault_reached(),
     ):
         assert status(call) == 404

@@ -51,6 +51,19 @@ def test_exit_code_and_streams_are_returned(stack, tmp_path):
     assert (tmp_path / "made").exists()
 
 
+def test_output_that_is_not_utf8_is_kept(stack, tmp_path):
+    out, err = tmp_path / "out.txt", tmp_path / "err.txt"
+    r = stack.exec(tmp_path, ["printf", r"a\xffb"], 30, {}, logs=(out, err))
+    assert r.stdout == "a\ufffdb"
+    assert out.read_bytes() == b"a\xffb"
+
+
+def test_box_has_its_own_time_limit(stack, tmp_path):
+    """If this process is killed outright, the command still ends."""
+    r = stack.exec(tmp_path, ["bash", "-c", "tr '\\0' ' ' < /proc/$PPID/cmdline"], 30, {})
+    assert r.stdout.startswith("timeout --signal=KILL 60 ")
+
+
 def test_reset_leaves_an_empty_database(stack, tmp_path):
     def sql(query):
         return stack.exec(tmp_path, ["bash", "-c", f'psql "$DATABASE_URL" -Atc "{query}"'], 30, {})
@@ -80,9 +93,10 @@ def test_interrupt_leaves_nothing_running():
     assert labelled_containers() == []
 
 
-@pytest.mark.parametrize("wait_for,role", [("postgres", "postgres"), ("toolbox", "toolbox")])
-def test_ctrl_c_leaves_nothing_running(tmp_path, wait_for, role):
-    """A real SIGINT, while services start and while a command runs."""
+@pytest.mark.parametrize("sent", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
+@pytest.mark.parametrize("role", ["postgres", "toolbox"])
+def test_interruption_by_signal_leaves_nothing_running(tmp_path, role, sent):
+    """Ctrl-C, a kill or a closed terminal, while services start and while a command runs."""
     script = (
         "from pathlib import Path; from bench.stack import Stack\n"
         f"with Stack(Path({str(CASE)!r}), admin=True, seed=1) as s:\n"
@@ -93,6 +107,6 @@ def test_ctrl_c_leaves_nothing_running(tmp_path, wait_for, role):
     while not labelled_containers(role) and time.monotonic() < deadline:
         time.sleep(0.05)
     assert labelled_containers(role)
-    p.send_signal(signal.SIGINT)
+    p.send_signal(sent)
     assert p.wait(timeout=60) != 0
     assert labelled_containers() == []

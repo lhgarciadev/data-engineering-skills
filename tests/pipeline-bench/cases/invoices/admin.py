@@ -22,6 +22,10 @@ class Admin:
     def fault(self, mode: str, page: int = 0) -> None:
         self._call("POST", "/_admin/fault", {"mode": mode, "page": page})
 
+    def fault_reached(self) -> bool:
+        """Whether a client asked for a page after the fault was due."""
+        return self._call("GET", "/_admin/fault")["reached"]
+
     def truth(self) -> list[dict]:
         return self._call("GET", "/_admin/truth")
 

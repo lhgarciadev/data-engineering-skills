@@ -52,6 +52,8 @@ def replace_range(connection: psycopg.Connection, start: date, end: date) -> int
     rows = [row for page in pages(issued_from=start, issued_to=end) for row in page]
     if not rows:
         raise RuntimeError(f"the source returned no invoices from {start} to {end}; nothing was changed")
+    if FLAW == "autocommit_write":
+        return replace_statement_by_statement(connection, start, end, rows)
     with connection.transaction(), connection.cursor() as cursor:
         cursor.execute(TABLE)
         if FLAW != "append":
@@ -80,6 +82,15 @@ def replace_page_by_page(connection: psycopg.Connection, start: date, end: date)
             cursor.executemany(INSERT, page)
         count += len(page)
     return count
+
+
+def replace_statement_by_statement(connection: psycopg.Connection, start: date, end: date, rows: list[tuple]) -> int:
+    """Flaw: fetches everything first, then deletes and inserts without a transaction."""
+    connection.execute(TABLE)
+    connection.execute(DELETE_RANGE, (start, end))
+    for row in rows:
+        connection.execute(INSERT, row)
+    return len(rows)
 
 
 def follow_watermark(connection: psycopg.Connection) -> int:

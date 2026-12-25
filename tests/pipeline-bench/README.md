@@ -28,7 +28,7 @@ Design: `docs/superpowers/specs/2026-12-25-pipeline-end-to-end-design.md`.
 
 ```bash
 cd tests/pipeline-bench
-uv run pytest -q                    # tests of the bench itself, no paid calls, about 11 minutes
+uv run pytest -q                    # tests of the bench itself, no paid calls, about 15 minutes
 uv run python -m cases.invoices.check <workspace> --adapter <adapter.json>
 ```
 

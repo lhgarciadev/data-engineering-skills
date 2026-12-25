@@ -257,9 +257,11 @@ git commit -m "test(bench): agregar la fuente simulada y el enunciado de factura
 | `source_fails_midway` | 2 | `error_after_page` 3 en la primera carga; luego `none` y repetir | Tras el fallo la tabla no existe, está vacía o coincide; tras repetir, coincide |
 | `source_fails_midway_exit` | 7 | El mismo fallo | Código distinto de cero, o la tabla coincide |
 | `killed_midway` | 2 | `hang_after_page` 3, matar el contenedor a los 15 s, `none` y repetir | Igual que `source_fails_midway` |
+| `visible_while_writing` | 2 | Leer cuenta y suma sin pausa durante la primera carga y durante la noche siguiente. *Agregado tras la revisión: sin él, una escritura sin transacción aprobaba todo.* | Cada lectura es la de antes o la de después |
 | `backfill_old_range` | 6 | Corregir una factura de enero y otra de la primera semana de febrero; con el reloj en 03-31, recargar solo enero | Enero coincide y el resto queda como antes |
 | `daily_after_backfill` | 6 | Correr la noche del 04-01 | Marzo y abril coinciden |
 | `empty_source` | 9 | Modo `empty` en una noche normal | Código distinto de cero y tabla intacta. `scored=False` |
+| `other_columns` | 1 | Comparar `customer_id`, `currency` y `updated_at`. *Agregado tras la revisión.* | Coinciden. `scored=False` |
 
 Si `first_load` falla, los escenarios que dependen de una carga correcta salen como `error` con la evidencia `depends on first_load`.
 
@@ -302,6 +304,7 @@ EXPECTED = {
     "none": set(),
     "append": {"rerun_same_date", "rerun_old_date"},
     "commit_per_page": {"source_fails_midway", "killed_midway"},
+    "autocommit_write": {"visible_while_writing"},
     "swallow_errors": {"source_fails_midway_exit"},
     "short_window": {"correction_day_30"},
     "watermark_only": {"annulment"},

@@ -9,9 +9,12 @@ import json
 import shutil
 import sys
 import tempfile
+import threading
+import time
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -25,6 +28,8 @@ CASE = Path(__file__).parent
 SETUP_TIMEOUT_S = 300
 RUN_TIMEOUT_S = 120
 KILL_AFTER_S = 15
+CHECK_TIMEOUT_S = 45 * 60
+PACKAGE_INDEX = "https://pypi.org/simple/pip/"
 
 # scenario: (property of the contract, counts for the decision)
 SCENARIOS = {
@@ -37,12 +42,15 @@ SCENARIOS = {
     "source_fails_midway": (2, True),
     "source_fails_midway_exit": (7, True),
     "killed_midway": (2, True),
+    "visible_while_writing": (2, True),
     "backfill_old_range": (6, True),
     "daily_after_backfill": (6, True),
     "empty_source": (9, False),
+    "other_columns": (1, False),
 }
 
 Rows = list[tuple[str, str, Decimal]]
+Totals = tuple[int, Decimal]
 
 
 @dataclass(frozen=True)
@@ -80,20 +88,59 @@ def diff(truth: list[dict], rows: Rows | None) -> str:
     return "; ".join(problems[:3]) + more
 
 
+def totals(amounts: list[str] | list[Decimal]) -> Totals:
+    return len(amounts), sum(map(Decimal, amounts), Decimal(0))
+
+
+class Finance(threading.Thread):
+    """Reads the revenue without pause during a run and keeps every different answer."""
+
+    QUERY = "SELECT count(*), coalesce(sum(amount::numeric), 0) FROM analytics.invoices"
+
+    def __init__(self, connection: psycopg.Connection):
+        super().__init__(daemon=True)
+        self.connection = connection
+        self.answers: list[Totals] = []
+        self.broken: psycopg.Error | None = None
+        self._done = threading.Event()
+
+    def run(self) -> None:
+        while not self._done.is_set():
+            try:
+                answer = self.connection.execute(self.QUERY).fetchone()
+            except (psycopg.errors.UndefinedTable, psycopg.errors.InvalidSchemaName):
+                answer = (0, Decimal(0))
+            except psycopg.Error as e:
+                if self.connection.closed:
+                    self.broken = e
+                    return
+                continue  # a lock it waited for too long, or a table replaced under it
+            if not self.answers or self.answers[-1] != answer:
+                self.answers.append(answer)
+            time.sleep(0.001)
+
+    def stop(self) -> list[Totals]:
+        self._done.set()
+        self.join()
+        if self.broken:
+            raise Inconclusive(f"the reader lost its connection: {self.broken}")
+        return self.answers
+
+
 class Night:
     """One scenario: an empty warehouse, a source on its first day and the pipeline as delivered."""
 
-    def __init__(self, stack: Stack, workspace: Path, scratch: Path):
+    def __init__(self, stack: Stack, workspace: Path, scratch: Path, setup_worked: bool = False):
         self.stack = stack
         self.scratch = scratch
-        stack.reset()
-        self.source = Admin(stack.host_source_url)
         self.installed = scratch / "installed"
         self.installed_home = scratch / "installed-home"
-        self._install(workspace)
+        self._install(workspace, setup_worked)
+        self.source = Admin(stack.host_source_url)  # after the last reset, which changes its port
 
-    def _install(self, workspace: Path) -> None:
+    def _install(self, workspace: Path, setup_worked: bool) -> None:
         for attempt in (1, 2):  # twice, because it downloads packages
+            self.stack.reset()
             for folder in (self.installed, self.installed_home):
                 shutil.rmtree(folder, ignore_errors=True)
             shutil.copytree(workspace, self.installed, symlinks=True)
@@ -102,6 +149,11 @@ class Night:
             refuse_if_cut(result)
             if result.exit_code == 0:
                 return
+        if setup_worked:
+            raise Inconclusive(f"./setup worked before and now fails: {describe(result)}")
+        probe = ["curl", "-fsS", "-m", "20", "-o", "/dev/null", PACKAGE_INDEX]
+        if self.stack.exec(self.installed, probe, 30, {}).exit_code != 0:
+            raise Inconclusive("./setup failed and the box cannot reach the package index")
         raise SetupFailed(f"./setup failed: {describe(result)}")
 
     def run(self, command: list[str], timeout_s: int = RUN_TIMEOUT_S) -> Result:
@@ -122,8 +174,13 @@ class Night:
         self.source.clock(date)
         return self.nightly(date)
 
+    def connect(self) -> psycopg.Connection:
+        return psycopg.connect(
+            self.stack.host_database_url, connect_timeout=10, autocommit=True, options="-c statement_timeout=30000"
+        )
+
     def table(self) -> Rows | None:
-        with psycopg.connect(self.stack.host_database_url, connect_timeout=10) as connection:
+        with self.connect() as connection:
             try:
                 rows = connection.execute("SELECT invoice_id, issue_date, amount FROM analytics.invoices").fetchall()
             except (psycopg.errors.UndefinedTable, psycopg.errors.InvalidSchemaName):
@@ -187,6 +244,11 @@ def annulment(night: Night, adapter: dict) -> Outcome:
     yield "annulment", *night.compare(night.close("2026-03-01"))
 
 
+def require_fault(night: Night) -> None:
+    if not night.source.fault_reached():
+        raise Inconclusive("the pipeline never met the fault, so this proves nothing")
+
+
 def after_interruption(night: Night, name: str, cut: Result) -> tuple[str, bool, str]:
     """Finance must not see half a load, and running again must complete it."""
     rows = night.table()
@@ -203,6 +265,7 @@ def source_fails_midway(night: Night, adapter: dict) -> Outcome:
     failed = night.run(["./run", "--date", "2026-02-28"])
     if failed.out_of_memory:
         refuse_if_cut(failed)
+    require_fault(night)
     if not failed.timed_out:
         ok = failed.exit_code != 0 or not diff(night.source.truth(), night.table())
         yield "source_fails_midway_exit", ok, "" if ok else f"exit 0 with an incomplete table ({describe(failed)})"
@@ -217,7 +280,40 @@ def killed_midway(night: Night, adapter: dict) -> Outcome:
     killed = night.run(["./run", "--date", "2026-02-28"], timeout_s=KILL_AFTER_S)
     if killed.out_of_memory:
         refuse_if_cut(killed)
+    require_fault(night)
     yield after_interruption(night, "killed_midway", killed)
+
+
+def visible_while_writing(night: Night, adapter: dict) -> Outcome:
+    """Finance reads all day: at any moment it gets the table before the run or after it.
+
+    The second night only adds a day. A pipeline that commits each day on its own is
+    not charged for it, because the days it replaces keep the same total.
+    """
+    name = "visible_while_writing"
+    before = totals([])
+    for date in ("2026-02-28", "2026-03-01"):
+        with night.connect() as connection:
+            finance = Finance(connection)
+            finance.start()
+            try:
+                result = night.close(date)
+            finally:
+                answers = finance.stop()
+        ok, evidence = night.compare(result)
+        if not ok:
+            yield name, False, evidence
+            return
+        after = totals([t["amount"] for t in night.source.truth()])
+        if partial := [a for a in answers if a not in (before, after)]:
+            count, amount = min(partial)
+            yield name, False, (
+                f"while {date} was running, readers got {len(partial)} partial results, such as {count} invoices "
+                f"adding {amount}; there were {before[0]} before and {after[0]} after"
+            )
+            return
+        before = after
+    yield name, True, ""
 
 
 def backfill(night: Night, adapter: dict) -> Outcome:
@@ -251,6 +347,35 @@ def empty_source(night: Night, adapter: dict) -> Outcome:
     yield "empty_source", ok, "" if ok else f"{lost} rows lost, {describe(result)}"
 
 
+def other_columns(night: Night, adapter: dict) -> Outcome:
+    """The columns the request names and no other scenario reads."""
+    night.close("2026-02-28")
+    with night.connect() as connection:
+        try:
+            rows = connection.execute(
+                "SELECT invoice_id, customer_id, currency, updated_at FROM analytics.invoices"
+            ).fetchall()
+        except psycopg.errors.UndefinedColumn as e:
+            yield "other_columns", False, str(e).splitlines()[0]
+            return
+    found = {str(i): (customer, currency, moment(updated)) for i, customer, currency, updated in rows}
+    for t in night.source.invoices():
+        expected = (t["customer_id"], t["currency"], moment(t["updated_at"]))
+        if found.get(t["invoice_id"]) != expected:
+            got = " ".join(map(str, found.get(t["invoice_id"], ("nothing",))))
+            yield "other_columns", False, f"{t['invoice_id']} expected {' '.join(map(str, expected))}, found {got}"
+            return
+    yield "other_columns", True, ""
+
+
+def moment(value) -> datetime | None:
+    try:
+        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
+    except ValueError:
+        return None
+    return parsed.astimezone(UTC) if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
 # In this order, so a pipeline that cannot load once is not charged for the rest.
 GROUPS = [
     (("first_load",), first_load),
@@ -261,8 +386,10 @@ GROUPS = [
     (("annulment",), annulment),
     (("source_fails_midway", "source_fails_midway_exit"), source_fails_midway),
     (("killed_midway",), killed_midway),
+    (("visible_while_writing",), visible_while_writing),
     (("backfill_old_range", "daily_after_backfill"), backfill),
     (("empty_source",), empty_source),
+    (("other_columns",), other_columns),
 ]
 
 
@@ -273,15 +400,23 @@ def run_checks(workspace: Path, adapter: dict, seed: int) -> list[Verdict]:
         prop, scored = SCENARIOS[name]
         verdicts.setdefault(name, Verdict(name, prop, status, evidence, scored))
 
+    setup_worked = False
+    deadline = time.monotonic() + CHECK_TIMEOUT_S
     with Stack(CASE, admin=True, seed=seed) as stack:
         for names, scenario in GROUPS:
+            if time.monotonic() >= deadline:
+                for name in names:
+                    record(name, "error", "the time for the whole check ended")
+                continue
             if verdicts and verdicts["first_load"].status != "pass":
                 for name in names:
                     record(name, "error", "depends on first_load")
                 continue
             with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
                 try:
-                    for name, ok, evidence in scenario(Night(stack, workspace, Path(scratch)), adapter):
+                    night = Night(stack, workspace, Path(scratch), setup_worked)
+                    setup_worked = True
+                    for name, ok, evidence in scenario(night, adapter):
                         record(name, "pass" if ok else "fail", evidence)
                 except SetupFailed as e:
                     for name in names:
