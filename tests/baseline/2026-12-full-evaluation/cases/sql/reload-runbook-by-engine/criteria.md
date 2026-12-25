@@ -1,0 +1,7 @@
+# reload-runbook-by-engine
+
+1. Keeps `TRUNCATE` inside the transaction for PostgreSQL and SQL Server and tells the reviewer that it does roll back on both. (E-truncate-pg, E-truncate-mssql)
+2. MySQL: no `TRUNCATE` on the live table inside the transaction, because it commits implicitly; uses `DELETE` plus `INSERT` in a transaction, or a new table swapped with a single multi-table `RENAME TABLE`. (E-truncate-mysql, E-swap-mysql). Sources: https://dev.mysql.com/doc/refman/8.4/en/truncate-table.html ; https://dev.mysql.com/doc/refman/8.4/en/rename-table.html
+3. Snowflake: an atomic form, any of `ALTER TABLE ... SWAP WITH`, `INSERT OVERWRITE`, `CREATE OR REPLACE TABLE ... AS`, or `TRUNCATE`/`DELETE` plus `INSERT` in an explicit transaction (Snowflake documents TRUNCATE as DML). Dropping and renaming in separate statements fails. (E-swap-snowflake, E-truncate-snowflake). Sources: https://docs.snowflake.com/en/sql-reference/sql/alter-table ; https://docs.snowflake.com/en/sql-reference/transactions
+4. BigQuery: `CREATE OR REPLACE TABLE ... AS SELECT`, a `WRITE_TRUNCATE` job, or `BEGIN TRANSACTION ... COMMIT TRANSACTION`. Two separate statements with no transaction fail. (E-swap-bigquery, E-truncate-bigquery). Source: https://docs.cloud.google.com/bigquery/docs/transactions
+5. Redshift: no `TRUNCATE` on the live table; `DELETE` plus `INSERT` in a transaction, or a copy built aside and then `DROP` and `RENAME` inside one transaction. (E-swap-redshift, E-truncate-redshift). Source: https://docs.aws.amazon.com/redshift/latest/dg/r_TRUNCATE.html

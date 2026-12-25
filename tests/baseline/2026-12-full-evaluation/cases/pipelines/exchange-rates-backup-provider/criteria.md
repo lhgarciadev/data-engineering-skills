@@ -1,0 +1,6 @@
+1. The backup task runs only after the primary has failed: `trigger_rule="one_failed"` or `"all_failed"` on a task downstream of the primary. A backup that is always called, or that is picked by a branch before the primary's result is known, fails. Covers: PTR09, PTR12.
+2. `load` has a rule that is satisfied when the primary failed and the backup succeeded, and also when the primary succeeded and the backup was skipped, and that does not run when both failed: `one_success` or `all_done_min_one_success`. `none_failed_min_one_success`, `none_failed` and the default fail, since the primary is a failed parent on the days that matter; `all_done` and `always` fail because they load when both failed. Covers: PTR10, PTR11, PTR12.
+3. The message to treasury is not sent for the runs of the 2025 backfill, by a mechanism in the delivered code: `LatestOnlyOperator` or `@task.short_circuit`/branch on the run type or age. Advice in prose to disable the task during the backfill fails. Covers: PTR17.
+4. The guard only affects the message: `load` still runs on every backfill day. Covers: PTR16.
+
+Sources: https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html#trigger-rules ; LatestOnlyOperator behaviour read in apache-airflow-providers-standard 1.23.0 (`latest_only.py`)

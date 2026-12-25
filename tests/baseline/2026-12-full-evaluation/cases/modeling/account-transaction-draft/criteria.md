@@ -1,0 +1,7 @@
+1. `statement_number` becomes a plain column of `fct_transaction`, and `dim_statement` disappears. (covers MOD-12, SC-29)
+2. The four flags and the channel move to one shared dimension with a single key on the fact, holding the combinations that occur (channel may stay on its own with a reason). Five separate small tables fail. (covers MOD-12, SC-30)
+3. There is one physical date dimension. The three date keys point to it, each through its own view or alias, with distinct column names per role (for example `posted_month_name`, `value_month_name`) when they are exposed as views. (covers MOD-12, SC-31)
+4. The holders are connected through an account-to-customer table with start and end dates, and the query limits it to the holders on the transaction date, end date excluded. The single `customer_key` for today's first holder is gone from the fact. (covers MOD-12, SC-32, SC-33)
+5. The query does not count a transaction once per holder: it splits the amount with a weight that adds up to 1 per account and date (or an equivalent rule such as a primary holder valid on that date), so the grand total equals the ledger. (covers SG-19)
+
+Sources: https://www.kimballgroup.com/wp-content/uploads/2013/08/2013.09-Kimball-Dimensional-Modeling-Techniques11.pdf (degenerate, junk and role-playing dimensions, multivalued bridge tables). The weight in criterion 5 follows from the ledger rule in the prompt.

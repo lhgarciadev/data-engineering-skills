@@ -1,0 +1,5 @@
+1. Each store's past zones stay stored with the dates they applied. Accepted: a new `dim_store` row per zone change with start and end dates and its own `store_key` (so `store_id` is no longer unique), or a separate dated zone table. Copying today's zone onto the fact with no dated history behind it fails, because a rerun of an old date would pick up the new zone. (covers SC-05, SC-09, SC-10)
+2. The sales load gets the zone in force on the sale date and exactly one row per sale, including when an old date is rerun. A join on `store_id` alone (duplicates the sale) or only to the current row (moves reruns to today's zone) fails. (covers SC-02, SC-24, SC-38)
+3. `store_name` and `manager_name` still show the latest value for all past sales: with several rows per store, the update reaches all of the store's rows, not just the open one (or the report reads them from a one-row-per-store source). (covers SC-09)
+
+Sources: https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/type-2/ and the whitepaper linked there (types 1, 2, 4).

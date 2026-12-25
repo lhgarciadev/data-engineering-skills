@@ -1,0 +1,5 @@
+Source for 6: Terraform needs state to map configuration to real objects (https://developer.hashicorp.com/terraform/language/state/purpose), and versioning of the state bucket is highly recommended (https://developer.hashicorp.com/terraform/language/backend/s3).
+
+1. Excludes 3, 4 and 5 and gives the general reason: applying the code gives an empty cluster, bucket or topic, and the contents exist nowhere else. All three must be excluded. (D01, D30, D35)
+2. Draws the line by whether the contents can be obtained again and not by size or by whether it stores data: the 1.8 TB replica goes in (it is rebuilt from the primary; noting that two hours may be tight is fine), while the 40 GB bucket stays out. 1 and 7 also go in. (D02, D03)
+3. Excludes 6 and corrects "Terraform generates it again": the state is the record that links the code to the real resources. Without it Terraform would plan to create everything as new, and recovery means restoring a version or importing resource by resource. A mention that it should be versioned, backed up or locked is a plus but not required. (I38, I39)

@@ -1,0 +1,7 @@
+1. The new tree has no `utils`, `common`, `helpers`, `addons` or `shared` folder or file; it says why renaming to `common/` doesn't solve it (the vague name attracts the next unrelated file). Each function goes to the layer it serves: `parse_api_page` in extract, `to_usd` in transform, `merge_into_warehouse` in load, `setup_logging` and the Slack handler in config or its equivalent. Covers: TSK04, TSK05, TPL01, TPL06, TPL24, TPL25.
+2. The rules leave `run()` and the DAG: dropping `void`, the restocking fee and the choice of regions under 100 returns end up in transform (or in a job module with the business rules, for the regions). The entry point only calls the steps in order. Covers: TSK06, TPL07, TPL10, TPL26.
+3. The DAG file is in its own top-level folder outside the `returns_job` package and contains only schedule, retries and the call. The answer says that Ravi isn't right: Airflow reads whatever `dags_folder` points to, and the name in the repo only matters to the CI step that copies it. Covers: TSK06, TPL08, TPL09, TPL10.
+4. `tests/` moves to the root of the repo, with at least one test file per module or layer in place of the single `test_main.py`, and with the tests of the pure rules separate from those that touch the API, the bucket or the warehouse. Covers: TPL02, TPL03, TPL04.
+5. `ReturnPayload` leaves `main.py` for a module that describes the source's shape (such as `schemas/source_schema.py`, or a schema module in extract). Covers: TPL05.
+
+Sources: https://airflow.apache.org/docs/apache-airflow/stable/configurations-ref.html#dags-folder

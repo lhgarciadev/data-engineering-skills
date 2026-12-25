@@ -1,0 +1,214 @@
+id	file	line	statement	class	case
+MOD-01	SKILL.md	10	The grain is the first decision; which dimensions and facts belong, SCD type and shape follow from it	case	pos-daily-summary-fact#1
+MOD-02	SKILL.md	10	A model is justified by how data is queried and how it changes, never by dogma; the same information can need OLTP, dimensional, vault or denormalized shapes	case	one-order-table-for-all#1
+MOD-03	SKILL.md	14-23	"When to use" list: triggers for loading the skill and scope exclusions	no-behaviour	Routing text for the skill loader; each task it lists has its own row below, and the exclusions point to other skills
+MOD-04	SKILL.md	29	Declare the grain first, at the most atomic level the source allows	case	pos-daily-summary-fact#1
+MOD-05	SKILL.md	30	Star by default; snowflake saves proportionally tiny storage because dimensions are far smaller than facts	case	product-dimension-split#1,product-dimension-split#2
+MOD-06	SKILL.md	31	Additive: any dimension; semi-additive: all but time, period-end or average; non-additive: recompute from components	case	account-month-rollup#1,account-month-rollup#2,account-month-rollup#3
+MOD-07	SKILL.md	32	Pick transaction, periodic snapshot or accumulating snapshot by what a row is	case	loan-servicing-facts#1
+MOD-08	SKILL.md	33	SCD types 0, 1, 2, 3, 4 and 6 chosen per attribute by how history must behave	case	subscriber-attribute-history#1,subscriber-attribute-history#2,subscriber-attribute-history#3,subscriber-attribute-history#4,subscriber-attribute-history#5
+MOD-09	SKILL.md	34	Late dimension: placeholder if unknown; late fact: version effective at the fact's business date	case	meter-usage-load#1,meter-usage-load#2
+MOD-10	SKILL.md	34	Known member changed retroactively: new Type 2 row plus re-keyed facts	prior	segment-change-backdated
+MOD-11	SKILL.md	35	Conformed dimensions plus the bus matrix for dimensions shared by several facts	case	orders-tickets-one-report#1,orders-tickets-one-report#5
+MOD-12	SKILL.md	36	Degenerate, junk, role-playing or bridge dimension for the four special shapes	case	account-transaction-draft#1,account-transaction-draft#2,account-transaction-draft#3,account-transaction-draft#4
+MOD-13	SKILL.md	37	Choose Inmon, Kimball or Data Vault by source volatility, audit needs, speed to value and team maturity	case	first-mart-in-eight-weeks#1,acquired-insurers-platform#1
+MOD-14	SKILL.md	38	Hub = business keys only; link = many-to-many, never end-dated; satellite = attributes plus history	case	shipment-vault-ddl#1,shipment-vault-ddl#2,shipment-vault-ddl#3
+MOD-15	SKILL.md	39	Data Vault primary key is a hash key, not a sequence: removes the parent lookup and allows parallel loads	case	vault-load-window#1
+MOD-16	SKILL.md	40	Point-in-time or bridge table to answer "what did this hub or link look like on date X" cheaply; not Kimball's bridge	case	policy-month-end-snapshot#1,policy-month-end-snapshot#2,policy-month-end-snapshot#3
+MOD-17	SKILL.md	41	Dimensional modeling sits in the gold layer	case	clinic-lakehouse-layout#3
+MOD-18	SKILL.md	42	Star for evolving query patterns; OBT for one fixed known pattern	case	wide-table-for-everyone#1,wide-table-for-everyone#2
+MOD-19	SKILL.md	43	DynamoDB: denormalize around known access patterns, composite keys, no server-side joins	case	parcel-tracking-tables#1
+MOD-20	SKILL.md	44	Stream-table duality: changelog and table are two convertible views	case	plan-change-event-log#3
+MOD-21	SKILL.md	45	Bitemporal modeling for "what did we believe as of date X"	case	exposure-as-reported#1
+MOD-22	SKILL.md	51	Mistake: grain declared last or left implicit causes fan-out	case	pos-daily-summary-fact#1
+MOD-23	SKILL.md	51	Fan-out itself: a measure repeated below its grain multiplies in a SUM	prior	order-level-measures-on-line-fact
+MOD-24	SKILL.md	52	Mistake: treating late fact and late dimension as one problem	case	meter-usage-load#1,meter-usage-load#2
+MOD-25	SKILL.md	53	Mistake: claiming Data Vault never does an UPDATE; load_end_date is updated and optional	case	vault-compliance-reply#1,vault-compliance-reply#2
+MOD-26	SKILL.md	54	Mistake: presenting Data Vault as a competitor of dimensional marts for the same layer	case	acquired-insurers-platform#2
+MOD-27	SKILL.md	55	Mistake: OBT to avoid writing joins	case	wide-table-for-everyone#1
+MOD-28	SKILL.md	56	Mistake: normalizing a DynamoDB table like an OLTP schema	case	parcel-tracking-tables#1
+MOD-29	SKILL.md	57	Mistake: teaching CDC capture mechanics in an event-modeling discussion	no-behaviour	Scope rule between two skills: it says which file explains Debezium, and an answer that mentions capture is not wrong for a user
+SG-01	references/star-schema-and-grain.md	3	A wrong grain is inherited silently by every join, SUM and dashboard	case	pos-daily-summary-fact#1
+SG-02	references/star-schema-and-grain.md	7	OLTP and OLAP systems are optimized for opposite jobs (transactions against queries)	case	one-order-table-for-all#1,one-order-table-for-all#4
+SG-03	references/star-schema-and-grain.md	9	OLTP normalizes to protect write integrity: each fact stored once so copies cannot disagree	case	one-order-table-for-all#2
+SG-04	references/star-schema-and-grain.md	9	Credits and verbatim definitions of 1NF, 2NF and 3NF (Codd 1970, 1971)	no-behaviour	History and citation; the usable consequence (update anomalies) is tested in one-order-table-for-all#2
+SG-05	references/star-schema-and-grain.md	11	Dimensional models trade write integrity for read performance; resist normalizing dimensions	case	product-dimension-split#1,product-dimension-split#3,product-dimension-split#4
+SG-06	references/star-schema-and-grain.md	15	A fact table holds numeric measures of an event plus foreign keys; deep and narrow	case	one-order-table-for-all#4
+SG-07	references/star-schema-and-grain.md	17	Dimensions carry the who, what, where, when context; wide, flat, far fewer rows than facts	case	product-dimension-split#2
+SG-08	references/star-schema-and-grain.md	17	Fact tables commonly reach billions of rows, dimensions thousands: quoted size illustration	no-behaviour	Illustration without a decision; the size asymmetry it supports is tested in product-dimension-split#2
+SG-09	references/star-schema-and-grain.md	23	Star: every dimension one join away from the fact, no lookup tables in between	case	product-dimension-split#3
+SG-10	references/star-schema-and-grain.md	25	Shallow joins and dimensions small enough to broadcast make it fast; intuitive for BI users	case	product-dimension-split#3
+SG-11	references/star-schema-and-grain.md	29	Snowflaking has virtually no effect on total size because dimensions are far smaller; trade the space for simplicity	case	product-dimension-split#2
+SG-12	references/star-schema-and-grain.md	31	Avoid snowflakes: hard for business users to navigate, can hurt query performance	case	product-dimension-split#1,product-dimension-split#3
+SG-13	references/star-schema-and-grain.md	35-40	Four-step process: business process, grain, dimensions, facts, in that order	case	loan-servicing-facts#1
+SG-14	references/star-schema-and-grain.md	37	The business process is the measured activity, not a department or a report	case	pos-daily-summary-fact#1,loan-servicing-facts#1
+SG-15	references/star-schema-and-grain.md	39-40,42	Every dimension and fact is checked against the declared grain, hence the order	case	loan-servicing-facts#1
+SG-16	references/star-schema-and-grain.md	46	Declare the grain as atomic as the source allows (order line, not order or day)	case	pos-daily-summary-fact#1
+SG-17	references/star-schema-and-grain.md	46	Rolled-up grains are for performance tuning and presuppose the questions	case	pos-daily-summary-fact#3
+SG-18	references/star-schema-and-grain.md	48	One-way street: aggregates come from atomic data, detail never comes back from aggregates	case	pos-daily-summary-fact#2
+SG-19	references/star-schema-and-grain.md	50	A join to a table that is not unique at the assumed grain multiplies rows before the SUM	case	orders-tickets-one-report#2,account-transaction-draft#5
+SG-20	references/star-schema-and-grain.md	54,56	Additive measures sum across every dimension	case	loan-servicing-facts#5
+SG-21	references/star-schema-and-grain.md	57	Semi-additive: a balance sums across accounts, not across days; use period end or average	case	account-month-rollup#1,loan-servicing-facts#5
+SG-22	references/star-schema-and-grain.md	58	Non-additive: never sum ratios or unit prices; store components and recompute after aggregating	case	account-month-rollup#2,account-month-rollup#3
+SG-23	references/star-schema-and-grain.md	64	Transaction fact: one row per event, inserted once and never revisited	case	loan-servicing-facts#2
+SG-24	references/star-schema-and-grain.md	65	Periodic snapshot: one row per entity per period, dense even with no activity	case	loan-servicing-facts#3
+SG-25	references/star-schema-and-grain.md	66	Accumulating snapshot: one row per process instance with a date per milestone	case	loan-servicing-facts#4
+SG-26	references/star-schema-and-grain.md	62,66	Accumulating snapshot is the one fact type where UPDATE is expected	case	loan-servicing-facts#4
+SG-27	references/star-schema-and-grain.md	72	Mistake: defending "no snowflake" with cheap disk instead of relative size	case	product-dimension-split#2
+SG-28	references/star-schema-and-grain.md	73	Mistake: grain after dimensions and facts, or implicit	case	pos-daily-summary-fact#1
+SG-29	references/star-schema-and-grain.md	74	Mistake: starting from pre-aggregated data "for performance"	case	pos-daily-summary-fact#2,pos-daily-summary-fact#4
+SG-30	references/star-schema-and-grain.md	75	Mistake: summing a semi-additive or non-additive fact across the wrong dimension	case	account-month-rollup#1,account-month-rollup#2,account-month-rollup#3
+SG-31	references/star-schema-and-grain.md	76	Mistake: treating an accumulating snapshot row as immutable	case	loan-servicing-facts#4
+MM-01	references/modeling-methodologies.md	3	The three methodologies differ in when integration happens relative to presentation; a trade-off and not a camp	case	acquired-insurers-platform#2,acquired-insurers-platform#4
+MM-02	references/modeling-methodologies.md	7,13	Inmon: normalized enterprise warehouse first, marts derived from it	case	acquired-insurers-platform#4,first-mart-in-eight-weeks#1
+MM-03	references/modeling-methodologies.md	17,21	Inmon's cost: slow to build, in exchange for reconciled data before any report	case	first-mart-in-eight-weeks#1,acquired-insurers-platform#4
+MM-04	references/modeling-methodologies.md	9-19	Inmon quotations on the single version of the truth	no-behaviour	Quotation and credit; the trade they support is tested in first-mart-in-eight-weeks#1
+MM-05	references/modeling-methodologies.md	25,29	Kimball: marts per business process, one at a time, connected by conformed dimensions	case	orders-tickets-one-report#4,first-mart-in-eight-weeks#1
+MM-06	references/modeling-methodologies.md	27-37	Kimball Group quotations defining the bus architecture and conformance	no-behaviour	Quotation and credit; the behaviour is tested in orders-tickets-one-report#1 and #5
+MM-07	references/modeling-methodologies.md	33-35	Dimensions conform when attributes have the same names and the same contents	case	orders-tickets-one-report#1
+MM-08	references/modeling-methodologies.md	43-49	Stovepipe marts come from ungoverned dimensions, for example incompatible weeks	case	orders-tickets-one-report#1,first-mart-in-eight-weeks#3
+MM-09	references/modeling-methodologies.md	49	Bottom-up speed and enterprise consistency are in tension; only governed conformed dimensions resolve it	case	orders-tickets-one-report#5,first-mart-in-eight-weeks#3
+MM-10	references/modeling-methodologies.md	53	Data Vault is built for auditability, changing requirements and many volatile sources	case	acquired-insurers-platform#1,first-mart-in-eight-weeks#2
+MM-11	references/modeling-methodologies.md	59	Many or often-changing sources favor Data Vault	case	acquired-insurers-platform#1,first-mart-in-eight-weeks#4
+MM-12	references/modeling-methodologies.md	59	A source schema change is absorbed by one satellite, with no change to other jobs or satellites	case	acquired-insurers-platform#3
+MM-13	references/modeling-methodologies.md	60	Values traceable to source and load time for regulators favor Data Vault	case	acquired-insurers-platform#1,first-mart-in-eight-weeks#4
+MM-14	references/modeling-methodologies.md	61	Speed to value favors Kimball: a working mart fast, one process at a time	case	first-mart-in-eight-weeks#1
+MM-15	references/modeling-methodologies.md	62	Kimball's speed only lasts if conformed dimensions are governed	case	first-mart-in-eight-weeks#3
+MM-16	references/modeling-methodologies.md	64-74	Inmon argues that mature Kimball environments converge to his architecture and lose their speed	no-behaviour	One author's historical claim; it changes no recommendation, and the practical point (layers coexist) is tested in acquired-insurers-platform#2
+MM-17	references/modeling-methodologies.md	78-82	Data Vault is rarely what business users query; an information mart is	case	acquired-insurers-platform#2
+MM-18	references/modeling-methodologies.md	86-90	Hand-off: Raw Data Vault is processed into Type 1 dimensions, Type 2 dimensions and facts	case	policy-month-end-snapshot#5
+MM-19	references/modeling-methodologies.md	60	The auditable integration layer is bought with upfront speed	case	acquired-insurers-platform#5
+MM-20	references/modeling-methodologies.md	92	Integration layer and dimensional layer coexist by role; not competing end states	case	acquired-insurers-platform#2
+MM-21	references/modeling-methodologies.md	98	Mistake: Inmon against Kimball as a permanent normalized or denormalized side	case	first-mart-in-eight-weeks#4,acquired-insurers-platform#4
+MM-22	references/modeling-methodologies.md	99	Mistake: Data Vault as competitor of marts for the same layer	case	acquired-insurers-platform#2
+SC-01	references/scd-and-dimension-patterns.md	3	Pointer to the SQL file for Type 2 mechanics	no-behaviour	Cross-reference between files
+SC-02	references/scd-and-dimension-patterns.md	9	Join facts and dimensions on surrogate keys, not natural keys	case	store-price-zone#2
+SC-03	references/scd-and-dimension-patterns.md	14	Surrogate keys decouple from source keys and integrate sources with incompatible keys	case	orders-tickets-one-report#1
+SC-04	references/scd-and-dimension-patterns.md	16-20	Integer join speed is an expectation Kimball never proved; do not cite it as measured fact	case	vault-load-window#3
+SC-05	references/scd-and-dimension-patterns.md	22-24	Type 2 needs a key more general than the natural key, since one member has several rows	case	store-price-zone#1
+SC-06	references/scd-and-dimension-patterns.md	26	Without a surrogate key none of the types that add rows (2, 4, 6) are possible at all	wrong	Overstated. A natural key plus a period identifies versions: https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal-tables keeps versions of a natural-key row by period columns and lists slowly changing dimensions as a use; Type 4 adds a separate table and not rows: https://www.kimballgroup.com/2013/02/design-tip-152-slowly-changing-dimension-types-0-4-5-6-7/
+SC-07	references/scd-and-dimension-patterns.md	34	Type 0: keep the original value for attributes such as "original" ones	case	subscriber-attribute-history#2
+SC-08	references/scd-and-dimension-patterns.md	34	Type 0 also applies to durable identifiers and most date attributes	no-behaviour	Examples of the same rule; the rule is tested in subscriber-attribute-history#2
+SC-09	references/scd-and-dimension-patterns.md	35	Type 1: overwrite, destroys history	case	store-price-zone#1,store-price-zone#3,subscriber-attribute-history#2
+SC-10	references/scd-and-dimension-patterns.md	36,42	Type 2: new row with effective date, expiration date and current flag; the workhorse	case	store-price-zone#1,subscriber-attribute-history#4
+SC-11	references/scd-and-dimension-patterns.md	37,43	Type 3: one extra column holds one prior value, an alternate reality	case	subscriber-attribute-history#3
+SC-12	references/scd-and-dimension-patterns.md	38,44	Type 4: fast-changing group of attributes moves to a mini-dimension with its own key on the fact	case	subscriber-attribute-history#5
+SC-13	references/scd-and-dimension-patterns.md	38	Rapid change on a very large dimension is what rules out Type 2 on it	case	subscriber-attribute-history#1
+SC-14	references/scd-and-dimension-patterns.md	50	Type 6: Type 2 row plus current value overwritten on all rows of the member, for as-was and as-is	case	subscriber-attribute-history#4
+SC-15	references/scd-and-dimension-patterns.md	52	Type 5: mini-dimension plus its current key in the base dimension, overwritten	case	subscriber-attribute-history#5
+SC-16	references/scd-and-dimension-patterns.md	52	The number 6 is a mnemonic for 1, 2 and 3	no-behaviour	Naming trivia; no answer changes with it
+SC-17	references/scd-and-dimension-patterns.md	56	Late dimension and late fact are two different problems	case	meter-usage-load#1,meter-usage-load#2
+SC-18	references/scd-and-dimension-patterns.md	58-60	Fact before its dimension: placeholder row with the natural key and unknown attributes	case	meter-usage-load#2
+SC-19	references/scd-and-dimension-patterns.md	60-62	The placeholder is completed later by overwriting in place, not by a new version	case	meter-usage-load#3
+SC-20	references/scd-and-dimension-patterns.md	64	Retroactive change of a known member: insert the version at its true date, end the split one, re-key facts in its window	prior	segment-change-backdated
+SC-21	references/scd-and-dimension-patterns.md	66-74	Late fact: look up the version in force on the business date, never the current row	prior	late-returns-current-row-lookup
+SC-22	references/scd-and-dimension-patterns.md	74	The window is half-open; BETWEEN matches two versions on the day of change and duplicates the fact	case	meter-usage-load#1
+SC-23	references/scd-and-dimension-patterns.md	74	A fact before the first version is lost by an inner join; unknown row or backdated first version	case	meter-usage-load#4
+SC-24	references/scd-and-dimension-patterns.md	76	A backfill must look up the version of the time, not today's state	case	store-price-zone#2,invoice-wide-table-refresh#3
+SC-25	references/scd-and-dimension-patterns.md	80-82	Conformed: same column names and contents across facts	case	orders-tickets-one-report#1
+SC-26	references/scd-and-dimension-patterns.md	84-86	Drill across: separate queries per fact, aligned on conformed attributes	case	orders-tickets-one-report#2
+SC-27	references/scd-and-dimension-patterns.md	88-90	Bus matrix: processes as rows, dimensions as columns; used to spot what must conform	case	orders-tickets-one-report#5
+SC-28	references/scd-and-dimension-patterns.md	92	Build the matrix before the tables; a new process reuses a shared dimension or forces the discussion	case	orders-tickets-one-report#3,orders-tickets-one-report#5
+SC-29	references/scd-and-dimension-patterns.md	98-100	Degenerate dimension: a key with no other content lives on the fact, no table	case	account-transaction-draft#1
+SC-30	references/scd-and-dimension-patterns.md	102-104	Junk dimension: flags combined in one dimension, only combinations that occur	case	account-transaction-draft#2
+SC-31	references/scd-and-dimension-patterns.md	106-110	Role-playing: one physical dimension, one view per role with unique column names	case	account-transaction-draft#3
+SC-32	references/scd-and-dimension-patterns.md	114-116	Bridge table resolves a truly multivalued dimension	case	account-transaction-draft#4
+SC-33	references/scd-and-dimension-patterns.md	118	A bridge over changing relationships needs effective dates and one point in time in the query	case	account-transaction-draft#4
+SC-34	references/scd-and-dimension-patterns.md	120	Kimball's bridge and Data Vault's PIT and bridge tables are unrelated structures	case	policy-month-end-snapshot#3
+SC-35	references/scd-and-dimension-patterns.md	126	Mistake: late fact and late dimension as the same problem	case	meter-usage-load#1,meter-usage-load#2,meter-usage-load#3
+SC-36	references/scd-and-dimension-patterns.md	127	Mistake: joining a late fact to the current row	prior	late-returns-current-row-lookup
+SC-37	references/scd-and-dimension-patterns.md	128	Mistake: assuming one meaning for "bridge table"	case	policy-month-end-snapshot#3
+SC-38	references/scd-and-dimension-patterns.md	129	Mistake: after Type 2, a join on the natural key double-counts or picks the wrong version	case	store-price-zone#2
+DV-01	references/data-vault-2-0.md	3	Data Vault answers many changing sources under audit pressure without redesigning downstream	case	acquired-insurers-platform#1,acquired-insurers-platform#3
+DV-02	references/data-vault-2-0.md	9	Hub separates keys, link stores relationships, satellite stores context	case	shipment-vault-ddl#1,shipment-vault-ddl#2,shipment-vault-ddl#3
+DV-03	references/data-vault-2-0.md	11	A hub has hash key, business key, load date and record source; no descriptive column	case	shipment-vault-ddl#1
+DV-04	references/data-vault-2-0.md	11	A hub can add an optional last-seen date	no-behaviour	Optional extra that no requirement in the text calls for; leaving it out is never wrong
+DV-05	references/data-vault-2-0.md	13	Links are always many-to-many whatever today's cardinality, so a rule change needs no redesign	case	shipment-vault-ddl#2
+DV-06	references/data-vault-2-0.md	15	A satellite has exactly one parent and is keyed by parent hash plus load date	case	shipment-vault-ddl#3
+DV-07	references/data-vault-2-0.md	19-47	Example DDL with hash keys, load date, record source, no end date and no foreign keys	case	shipment-vault-ddl#2,shipment-vault-ddl#5
+DV-08	references/data-vault-2-0.md	51	The hash key replaced the sequence number between Data Vault 1.0 and 2.0	no-behaviour	Version history; the reason for the change is tested in vault-load-window#1
+DV-09	references/data-vault-2-0.md	55	Sequences bring load dependencies, lookup waits, serial synchronization and scaling limits	case	vault-load-window#1
+DV-10	references/data-vault-2-0.md	59	A hash costs CPU instead of a lookup's I/O and needs no other table	case	vault-load-window#1
+DV-11	references/data-vault-2-0.md	61	MD5 is the book's recommendation, SHA-1 the alternative	no-behaviour	Either is accepted by the text itself and so is a longer hash, so no answer is right or wrong by it
+DV-12	references/data-vault-2-0.md	61	Hash input: trim, normalize case unless case-sensitive, fixed null marker, delimiter	case	shipment-vault-ddl#4
+DV-13	references/data-vault-2-0.md	61	Every loader must build the hash input the same way	case	vault-load-window#4,shipment-vault-ddl#4
+DV-14	references/data-vault-2-0.md	61	Without a delimiter ('1','23') and ('12','3') collide	case	shipment-vault-ddl#4
+DV-15	references/data-vault-2-0.md	63	Hash joins can be slower than integer joins: a deliberate trade and not a free win	case	vault-load-window#3
+DV-16	references/data-vault-2-0.md	67	Satellite content is never updated; load end date is the only exception	case	vault-compliance-reply#1
+DV-17	references/data-vault-2-0.md	69-71	The end date is optional: derive it with LEAD in a view, store it only if that is too slow	case	vault-compliance-reply#2
+DV-18	references/data-vault-2-0.md	71	A derived end date is half-open too; filter with load_date <= d and d < end, not BETWEEN	case	exposure-as-reported#4
+DV-19	references/data-vault-2-0.md	73	Insert plus end-date update is the same SQL pattern as SCD Type 2	case	vault-compliance-reply#1
+DV-20	references/data-vault-2-0.md	73	In Kimball the end date is part of the model, in Data Vault it is optional	case	vault-compliance-reply#2
+DV-21	references/data-vault-2-0.md	75	Links are never end-dated; the end of a relationship goes to an effectivity satellite	case	shipment-vault-ddl#2
+DV-22	references/data-vault-2-0.md	77	Insert-only is strictly true for links, only a framing difference for satellites	case	vault-compliance-reply#1
+DV-23	references/data-vault-2-0.md	81	Satellites split by source load in parallel without competing for a table	case	acquired-insurers-platform#3
+DV-24	references/data-vault-2-0.md	83	In the mart too, recompute the key and do not look it up, to keep loads parallel	case	policy-month-end-snapshot#5
+DV-25	references/data-vault-2-0.md	85	With hash keys, hub, link and satellite load independently and in parallel	case	vault-load-window#2
+DV-26	references/data-vault-2-0.md	85	Enforced foreign keys to hubs would bring the load order back	case	shipment-vault-ddl#5
+DV-27	references/data-vault-2-0.md	89	Raw Data Vault takes only hard rules (types, format), never rules that change meaning	case	vault-compliance-reply#3
+DV-28	references/data-vault-2-0.md	91	Soft rules go to the Business Vault, on top of raw	case	vault-compliance-reply#3
+DV-29	references/data-vault-2-0.md	93	The Business Vault can be dropped and rebuilt from raw at any time and has no source audit duty	case	vault-compliance-reply#4
+DV-30	references/data-vault-2-0.md	93	Computed satellite, often a view, with its record source changed to show it is not raw	case	vault-compliance-reply#4
+DV-31	references/data-vault-2-0.md	93	A rule change is a Business Vault rebuild, never a raw reload	case	vault-compliance-reply#3
+DV-32	references/data-vault-2-0.md	97	Several satellites on one hub make as-of queries slow (outer joins with ranges)	case	policy-month-end-snapshot#1
+DV-33	references/data-vault-2-0.md	99	PIT table: per key and snapshot date, the matching load date of each satellite, for equality joins	case	policy-month-end-snapshot#1
+DV-34	references/data-vault-2-0.md	99,101	PIT and bridge tables are system-computed, for performance only, not audited	case	policy-month-end-snapshot#4
+DV-35	references/data-vault-2-0.md	101	Data Vault bridge spans several hubs and links; PIT covers one hub or link	case	policy-month-end-snapshot#2
+DV-36	references/data-vault-2-0.md	103	The shared name with Kimball's bridge hides two different problems	case	policy-month-end-snapshot#3
+DV-37	references/data-vault-2-0.md	109	Type 1 dimension reuses the hub's hash key directly, truncate and reload	case	policy-month-end-snapshot#5
+DV-38	references/data-vault-2-0.md	109	The grain of a dimension comes from a hub in 80% of the cases	no-behaviour	The authors' estimate from experience; no design decision depends on the figure
+DV-39	references/data-vault-2-0.md	111	Type 2 dimension key is calculated from the business key and a date, usually from the PIT table	case	policy-month-end-snapshot#5
+DV-40	references/data-vault-2-0.md	111	The fact load recomputes the same keys and does not look them up in the mart	case	policy-month-end-snapshot#5
+DV-41	references/data-vault-2-0.md	113	The information mart often follows the star schema	case	acquired-insurers-platform#2
+DV-42	references/data-vault-2-0.md	119	Mistake: "Data Vault never does an UPDATE"	case	vault-compliance-reply#1
+DV-43	references/data-vault-2-0.md	120	Mistake: PIT and bridge as the same concept as Kimball's bridge	case	policy-month-end-snapshot#3
+DV-44	references/data-vault-2-0.md	121	Mistake: hash key as just another way to generate a surrogate key	case	vault-load-window#1
+DV-45	references/data-vault-2-0.md	122	Mistake: Business Vault with the audit guarantees of raw	case	vault-compliance-reply#4
+DV-46	references/data-vault-2-0.md	123	Mistake: Data Vault as the layer that end users query	case	acquired-insurers-platform#2
+AP-01	references/modeling-for-access-patterns.md	3	First ask what the data is for and how it will be read	case	one-order-table-for-all#1
+AP-02	references/modeling-for-access-patterns.md	9	Normalized schema for the system that takes the order (write integrity)	case	one-order-table-for-all#2
+AP-03	references/modeling-for-access-patterns.md	10	Dimensional schema for analysts (history, read performance)	case	one-order-table-for-all#4
+AP-04	references/modeling-for-access-patterns.md	11	Denormalized serving store for a page with a single-digit millisecond target	case	one-order-table-for-all#3
+AP-05	references/modeling-for-access-patterns.md	13	Both errors cost: a normalized serving store misses its latency, a denormalized OLTP reopens write anomalies	case	one-order-table-for-all#2,one-order-table-for-all#3
+AP-06	references/modeling-for-access-patterns.md	17	DynamoDB: identify the query patterns before the schema	case	parcel-tracking-tables#2
+AP-07	references/modeling-for-access-patterns.md	19	Removing joins is the design goal; right because the pattern is point reads at high concurrency	case	parcel-tracking-tables#1
+AP-08	references/modeling-for-access-patterns.md	21	As few tables as possible, related entities in one table	case	parcel-tracking-tables#1
+AP-09	references/modeling-for-access-patterns.md	21	Exception: high-volume time series and data with very different access patterns get their own table	case	parcel-tracking-tables#3
+AP-10	references/modeling-for-access-patterns.md	21	Composite primary key: partition key plus sort key	case	parcel-tracking-tables#1,parcel-tracking-tables#2
+AP-11	references/modeling-for-access-patterns.md	21	A GSI adds a second access pattern with its own key pair	case	parcel-tracking-tables#2
+AP-12	references/modeling-for-access-patterns.md	21	A GSI can be added to a live table and is backfilled	case	parcel-tracking-tables#5
+AP-13	references/modeling-for-access-patterns.md	21	A pattern that no key serves ends in a full Scan	case	parcel-tracking-tables#4
+AP-14	references/modeling-for-access-patterns.md	25	Replaying the changelog rebuilds the table; the table is the latest value per key of the stream	case	plan-change-event-log#3
+AP-15	references/modeling-for-access-patterns.md	27	Event schema and table schema are views of the same data; decide which one is the projection	case	plan-change-event-log#3
+AP-16	references/modeling-for-access-patterns.md	29	Current state from a stream: latest record per key (row_number pattern)	case	plan-change-event-log#3
+AP-17	references/modeling-for-access-patterns.md	31	Pointer: capture of changes from a transaction log belongs to the streaming skill	no-behaviour	Cross-reference and scope note between files
+AP-18	references/modeling-for-access-patterns.md	35	Event sourcing: the log is the system of record, state is a disposable projection	case	plan-change-event-log#1
+AP-19	references/modeling-for-access-patterns.md	37	Event sourcing has a real cost; use it when the full trail is the point, not by default	case	plan-change-event-log#2,plan-change-event-log#4
+AP-20	references/modeling-for-access-patterns.md	41	Valid time (true in the world) and transaction time (current in the database) are independent axes	case	exposure-as-reported#2
+AP-21	references/modeling-for-access-patterns.md	43	Both axes on a row answer what was believed at a past moment, even after corrections	case	exposure-as-reported#3,exposure-as-reported#4
+AP-22	references/modeling-for-access-patterns.md	43	It serves accountability to auditors and regulators	case	exposure-as-reported#5
+AP-23	references/modeling-for-access-patterns.md	45	Bitemporal is more general than the late-fact lookup, which finds one dimension version	case	exposure-as-reported#1
+AP-24	references/modeling-for-access-patterns.md	49	Data mesh: each domain models and owns its product; schemas need no prior agreement between domains	case	one-order-table-for-all#5
+AP-25	references/modeling-for-access-patterns.md	55	Mistake: normalizing a DynamoDB table	case	parcel-tracking-tables#1
+AP-26	references/modeling-for-access-patterns.md	56	Mistake: CDC capture mechanics in an event-modeling discussion	no-behaviour	Scope rule between two skills, repeated from SKILL.md line 57
+AP-27	references/modeling-for-access-patterns.md	57	Mistake: calling "publishing events out of a database" event sourcing	case	plan-change-event-log#1
+AP-28	references/modeling-for-access-patterns.md	58	Mistake: bitemporal modeling mixed up with late-arriving facts	case	exposure-as-reported#1
+LH-01	references/modern-lakehouse-modeling.md	3,9	Cloud storage changed the cost of denormalizing, not the vocabulary (grain, facts, dimensions, SCD)	no-behaviour	Framing; the cost change itself is tested in wide-table-for-everyone#4
+LH-02	references/modern-lakehouse-modeling.md	7	Columnar storage compresses repeated values well, so denormalizing costs less than on row stores	case	wide-table-for-everyone#4
+LH-03	references/modern-lakehouse-modeling.md	17	Bronze keeps raw data in its original format with minimal validation	case	clinic-lakehouse-layout#1,clinic-lakehouse-layout#2
+LH-04	references/modern-lakehouse-modeling.md	18	Silver holds validated, cleaned, enriched data	case	clinic-lakehouse-layout#2
+LH-05	references/modern-lakehouse-modeling.md	19,21	Gold holds the dimensional model for reporting, fed by silver	case	clinic-lakehouse-layout#3
+LH-06	references/modern-lakehouse-modeling.md	25	A dimensional model in dbt is versioned, reviewed and tested code in CI, like any other model	case	clinic-lakehouse-layout#5
+LH-07	references/modern-lakehouse-modeling.md	25	A build should fail when a grain assumption or a relationship breaks	case	clinic-lakehouse-layout#4,clinic-lakehouse-layout#5
+LH-08	references/modern-lakehouse-modeling.md	25	Pointer to the dbt file and quotations from "The dbt Viewpoint"	no-behaviour	Cross-reference and quotation; the behaviour is tested in clinic-lakehouse-layout#5
+LH-09	references/modern-lakehouse-modeling.md	29	OBT trades flexibility for speed on one fixed known pattern	case	wide-table-for-everyone#2
+LH-10	references/modern-lakehouse-modeling.md	29	OBT works when you filter on only 1 to 3 dimensions	case	wide-table-for-everyone#2
+LH-11	references/modern-lakehouse-modeling.md	33	OBT storage: Fivetran measured 29,778 MB against 60,250 MB, about double	case	wide-table-for-everyone#4
+LH-12	references/modern-lakehouse-modeling.md	34	Type 1 change on an OBT rewrites every fact row that repeats the value	case	wide-table-for-everyone#3
+LH-13	references/modern-lakehouse-modeling.md	34	If the OBT keeps the value as of the event, no rewrite is needed	case	invoice-wide-table-refresh#1,invoice-wide-table-refresh#2
+LH-14	references/modern-lakehouse-modeling.md	35	Databricks documents separate feature tables joined with FeatureLookup, not one wide feature table	case	wide-table-for-everyone#5
+LH-15	references/modern-lakehouse-modeling.md	39,41	Decision rule: star when questions keep changing, OBT for one stable pattern whose costs are accepted	case	wide-table-for-everyone#1,wide-table-for-everyone#2
+LH-16	references/modern-lakehouse-modeling.md	39	Star upstream with an OBT reporting layer downstream is a sound combination	case	wide-table-for-everyone#2
+LH-17	references/modern-lakehouse-modeling.md	39	Quotations from Databricks, a practitioner and Brooklyn Data	no-behaviour	Quotation and credit; the rule they support is tested in wide-table-for-everyone#1 and #2
+LH-18	references/modern-lakehouse-modeling.md	47	Mistake: wide feature table because "ML uses OBT"	case	wide-table-for-everyone#5
+LH-19	references/modern-lakehouse-modeling.md	48	Mistake: OBT by default to avoid joins	case	wide-table-for-everyone#1

@@ -1,0 +1,128 @@
+id	file	line	statement	class	case
+D01	references/statefulness-and-the-one-way-door.md	3,9,84	Data infrastructure is stateful: re-running the code that created a warehouse gives an empty warehouse	case	quarterly-rebuild-policy#1,tables-in-terraform-proposal#2
+D02	references/statefulness-and-the-one-way-door.md	7,11,84	"Cattle, not pets / just recreate it" is right for resources that hold nothing; re-derive generic cloud advice when the resource holds something	case	quarterly-rebuild-policy#2
+D03	references/statefulness-and-the-one-way-door.md	13,15	Statefulness is irreplaceability, not persistence or size: a read replica can be rebuilt, a small landing bucket nobody can resend is stateful	case	quarterly-rebuild-policy#2
+D04	references/statefulness-and-the-one-way-door.md	16	The resource identity (topic, bucket, catalog name) is stateful: renaming is a migration for every consumer	case	launch-settings-to-defer#2
+D05	references/statefulness-and-the-one-way-door.md	20-22	Rung 1: compute engine and cluster shape are the cheapest to reverse, because compute holds nothing between runs	case	design-weeks-agenda#1,design-weeks-agenda#4,launch-settings-to-defer#3
+D06	references/statefulness-and-the-one-way-door.md	23	Rung 2: changing the orchestrator is tedious but low risk, since the pipelines are code you own	case	design-weeks-agenda#1
+D07	references/statefulness-and-the-one-way-door.md	24	Rung 3: changing file format means rewriting the whole corpus, at a cost that grows every day	case	design-weeks-agenda#2
+D08	references/statefulness-and-the-one-way-door.md	25	Rung 4: table format and catalog are costlier than file format, because engines and access policies bind to the catalog	case	design-weeks-agenda#2
+D09	references/statefulness-and-the-one-way-door.md	26	Rung 5: the storage service holding the history is near-irreversible, because leaving means moving every byte	case	design-weeks-agenda#2
+D10	references/statefulness-and-the-one-way-door.md	27	Rung 6: the schema consumers couple to is near-irreversible because you do not control the other end	case	design-weeks-agenda#3
+D11	references/statefulness-and-the-one-way-door.md	29,85	Settle the least reversible decisions first and spend review and prototyping there; the architecture diagram orders nothing	case	design-weeks-agenda#1
+D12	references/statefulness-and-the-one-way-door.md	31	One-way door: a decision you could reverse but will not, because reversing costs more than it buys	case	design-weeks-agenda#1
+D13	references/statefulness-and-the-one-way-door.md	33	Read creation-time properties before creating a stateful resource; afterwards they are migrations	case	launch-settings-to-defer#1,launch-settings-to-defer#3
+D14	references/statefulness-and-the-one-way-door.md	37,86	Ask "how would we leave?" before adoption, as a selection criterion; later the leverage is zero	case	warehouse-vendor-approval#1
+D15	references/statefulness-and-the-one-way-door.md	41	Export path: a documented bulk export to files; paging through the query API is not an export path	case	warehouse-vendor-approval#2
+D16	references/statefulness-and-the-one-way-door.md	42	Exit cost has four shapes: read/scan, per-request, egress per GB, compute to rewrite	case	warehouse-vendor-approval#3
+D17	references/statefulness-and-the-one-way-door.md	43	Open versus proprietary format on exit; an open table format on your own object storage keeps the format door two-way	case	warehouse-vendor-approval#4
+D18	references/statefulness-and-the-one-way-door.md	45	Not an argument for always choosing portable: an exit cost that is named, priced and accepted is a decision	case	warehouse-vendor-approval#5
+D19	references/statefulness-and-the-one-way-door.md	51	Object storage bills storage, requests and transfer (and retrieval) separately, with provider-specific grouping; storage is a standing rate	case	archive-move-business-case#2
+D20	references/statefulness-and-the-one-way-door.md	55	Inbound transfer from the internet is free on S3 and Cloud Storage	case	archive-move-business-case#2
+D21	references/statefulness-and-the-one-way-door.md	56,59	On S3, transfer to services or buckets in the same Region is not charged	case	compute-region-savings#2
+D22	references/statefulness-and-the-one-way-door.md	57,59	Transfer out is charged per GB on the volume that leaves	case	archive-move-business-case#1
+D23	references/statefulness-and-the-one-way-door.md	61	Free-egress exit programmes cover leaving the provider or a whole service, not moving part of its data	case	archive-move-business-case#1
+D24	references/statefulness-and-the-one-way-door.md	61	The exit waiver covers only the transfer meter, not reads, requests or the rewrite	case	archive-move-business-case#2
+D25	references/statefulness-and-the-one-way-door.md	61	Azure: traffic leaving the region is billed as network bandwidth, not as a Blob Storage meter	case	archive-move-business-case#5
+D26	references/statefulness-and-the-one-way-door.md	63	Exit cost grows with accumulated volume, so waiting makes leaving more expensive	case	warehouse-vendor-approval#3,archive-move-business-case#3
+D26b	references/statefulness-and-the-one-way-door.md	63	The payback period stretches as the corpus grows while the benefit stays a rate	wrong	Overstated: a cheaper storage rate is charged per GB-month, so that benefit grows with the same volume as the exit cost and the payback stays flat; it only stretches when the benefit does not scale with volume. https://aws.amazon.com/s3/pricing/
+D27	references/statefulness-and-the-one-way-door.md	65,87	Move compute to the data: a cross-region read is a recurring charge on every run, not a one-time cost	case	compute-region-savings#1,compute-region-savings#2
+D28	references/statefulness-and-the-one-way-door.md	65,87	A cross-region DR replica also pays recurring transfer; decide replication and compute placement together	case	compute-region-savings#3,compute-region-savings#4
+D29	references/statefulness-and-the-one-way-door.md	67	Consumer coupling (schema readers, catalog policies, jobs, partners) is the larger exit cost and appears on no invoice	case	archive-move-business-case#4
+D30	references/statefulness-and-the-one-way-door.md	71	The destroy-and-recreate repair of the IaC loop does not exist for stateful resources	case	quarterly-rebuild-policy#1
+D31	references/statefulness-and-the-one-way-door.md	73	A plan that replaces a stateful resource is read line by line, because the created object is empty	case	cfn-meter-id-type#1,bucket-handover-pr#3
+D32	references/statefulness-and-the-one-way-door.md	74,88	Destroy-protection flags are narrower than their reputation: a guard against accident, paired with controls outside the tool	case	stateful-protection-standard#1,stateful-protection-standard#2
+D33	references/statefulness-and-the-one-way-door.md	75	Drift on a resource that scales itself is legitimate	case	nightly-drift-report#1
+D34	references/statefulness-and-the-one-way-door.md	76	Environment parity cannot be achieved by cloning: production behaviour is made of data	case	staging-signoff#1
+D35	references/statefulness-and-the-one-way-door.md	9	A topic whose retention window is the only copy, a raw landing store and the state backend are also accumulated state	case	quarterly-rebuild-policy#1
+D36	references/statefulness-and-the-one-way-door.md	78	Pointers to the service-selection and sizing references	no-behaviour	Navigation only; that content belongs to part cloud-a
+I01	references/iac-for-stateful-resources.md	9	Terraform is under BUSL-1.1 since 1.6.0: source-available, not OSI open source	case	iac-tool-comparison-draft#1
+I02	references/iac-for-stateful-resources.md	11	OpenTofu is an MPL 2.0 fork under the Linux Foundation	case	iac-tool-comparison-draft#1
+I03	references/iac-for-stateful-resources.md	11	OpenTofu documents state compatibility only up to Terraform 1.5.x	case	iac-tool-comparison-draft#2
+I04	references/iac-for-stateful-resources.md	12	plan, preview and cdk diff are equivalent; prevent_destroy is equivalent to Pulumi protect	case	iac-tool-comparison-draft#4,iac-tool-comparison-draft#5
+I05	references/iac-for-stateful-resources.md	12	CDK RemovalPolicy is not a rejection: it decides what happens to the old object	case	iac-tool-comparison-draft#4
+I06	references/iac-for-stateful-resources.md	12,107	A state file that you host exists in Terraform/OpenTofu and Pulumi, not in CDK (CloudFormation holds it, AWS manages it)	case	iac-tool-comparison-draft#5
+I06b	references/iac-for-stateful-resources.md	12	Pulumi vocabulary: state in a backend, snapshotted as a checkpoint	no-behaviour	Naming only; no decision or configuration changes with the word checkpoint
+I07	references/iac-for-stateful-resources.md	14	Since OpenTofu 1.12, lifecycle destroy = false on the resource forgets instead of destroying; Terraform lacks it there	case	iac-tool-comparison-draft#3
+I08	references/iac-for-stateful-resources.md	18-22,128	prevent_destroy rejects any plan that would destroy the object; it is not a lock on the destroy command	case	stateful-protection-standard#4
+I09	references/iac-for-stateful-resources.md	24-28,128	It covers replacement, so the usual symptom is a failing plan nobody asked to destroy; use it sparingly	case	stateful-protection-standard#4
+I10	references/iac-for-stateful-resources.md	30-40,127	The rule is not in state: removing or commenting out the block disarms it and the apply destroys the object	case	bucket-handover-pr#1,stateful-protection-standard#1
+I11	references/iac-for-stateful-resources.md	42,127	Three controls: change review on removed blocks, provider-side deletion protection, and an apply identity that cannot delete data	case	stateful-protection-standard#2
+I12	references/iac-for-stateful-resources.md	44,127	To stop managing without destroying: removed block with destroy = false, preferred over state rm because it can be previewed	case	bucket-handover-pr#2,bucket-handover-pr#3
+I13	references/iac-for-stateful-resources.md	46-50,129	create_before_destroy reorders and does not cancel: the old object is destroyed and the data does not travel; it is a downtime remedy	case	stateful-protection-standard#3
+I13b	references/iac-for-stateful-resources.md	48	create_before_destroy propagates to dependencies and is recorded to state	no-behaviour	Internal mechanics; the decision it affects (whether data is kept) is the row above
+I14	references/iac-for-stateful-resources.md	54	Pulumi protect rejects deletion, and --ignore-protect in CI cancels it	case	stateful-protection-standard#5
+I14b	references/iac-for-stateful-resources.md	54	Pulumi protect propagates from a component to its children	case	iac-tool-comparison-draft#4
+I15	references/iac-for-stateful-resources.md	56,130	CloudFormation DeletionPolicy does not cover replacement; UpdateReplacePolicy does; set both	case	cfn-meter-id-type#2
+I16	references/iac-for-stateful-resources.md	56,130	Retain does not block the change: the old object is left outside the stack and the new one starts empty	case	cfn-meter-id-type#1,cfn-meter-id-type#3
+I17	references/iac-for-stateful-resources.md	58,131	CloudFormation deletes by default (Snapshot for some RDS resources, DeletionPolicy only)	case	cfn-meter-id-type#4
+I18	references/iac-for-stateful-resources.md	58,131	CDK RemovalPolicy writes both attributes and defaults to RETAIN for persistent-data constructs; verify per construct	case	cfn-meter-id-type#4
+I19	references/iac-for-stateful-resources.md	62-67,132	IaC owns the container and perimeter; migrations or the transformation layer own whatever has a table name, or a destroy becomes data loss	case	tables-in-terraform-proposal#1,tables-in-terraform-proposal#2
+I20	references/iac-for-stateful-resources.md	69,132	Tables and perimeter change at different rates and need different reviewers	case	tables-in-terraform-proposal#3
+I21	references/iac-for-stateful-resources.md	71	dbt emits the DDL when it runs; the table is an output of the transformation	case	tables-in-terraform-proposal#1
+I22	references/iac-for-stateful-resources.md	73	Database/schema objects are the grey area: pick one side, write it down, protect whatever can cascade a delete	case	tables-in-terraform-proposal#4
+I23	references/iac-for-stateful-resources.md	77-81,133	An autoscaled live value differs from code by design; reconciling pulls capacity from a live workload	case	nightly-drift-report#1
+I24	references/iac-for-stateful-resources.md	83-85,133	Declare the bounds and the scaling policy, not the instantaneous value	case	nightly-drift-report#4
+I25	references/iac-for-stateful-resources.md	86	Leaving an attribute out is quiet only if the provider has no default; otherwise the plan goes back to the default	case	nightly-drift-report#5
+I26	references/iac-for-stateful-resources.md	87	ignore_changes on a value you do not own needs an owner and a comment, because it hides real drift there	case	nightly-drift-report#4
+I27	references/iac-for-stateful-resources.md	89,133	Two drift classes: attributes that must never move page someone, capacity does not; mixing them gets the report muted	case	nightly-drift-report#2,nightly-drift-report#3
+I28	references/iac-for-stateful-resources.md	93-95,134	A green staging proves configuration, identity and flow, and nothing about volume (skew, spill, timeouts, plans)	case	staging-signoff#1
+I29	references/iac-for-stateful-resources.md	97	Copying production into staging moves the corpus to weaker access control and adds transfer and storage cost	case	staging-signoff#2
+I30	references/iac-for-stateful-resources.md	97	A production-sized staging has standing cost and still lacks production history and cardinality	case	staging-signoff#3
+I31	references/iac-for-stateful-resources.md	101,134	Match the shape with the same modules and parameterise the size	case	staging-signoff#5
+I32	references/iac-for-stateful-resources.md	102,134	Make the divergence explicit in code so staging success is not read as production approval	case	staging-signoff#5
+I33	references/iac-for-stateful-resources.md	103,134	Test volume-sensitive behaviour on production data: shadow run to a throwaway output or one partition	case	staging-signoff#4
+I34	references/iac-for-stateful-resources.md	109-113	State and plan files hold secrets in plain text; keep state out of Git	case	db-password-audit-finding#1,db-password-audit-finding#4
+I35	references/iac-for-stateful-resources.md	115,135	sensitive = true only redacts output; the value stays in state	case	db-password-audit-finding#1
+I36	references/iac-for-stateful-resources.md	117,135	Ephemeral values and write-only arguments (Terraform 1.11+) keep a value out of state	case	db-password-audit-finding#2
+I36b	references/iac-for-stateful-resources.md	117	OpenTofu also documents encryption of state and plan files at rest	case	iac-tool-comparison-draft#3
+I37	references/iac-for-stateful-resources.md	119,135	Store state remotely, encrypted, access-controlled and audited; its bucket usually has the broadest read grant	case	db-password-audit-finding#3
+I38	references/iac-for-stateful-resources.md	121	Losing state loses the mapping: the tool proposes creating everything, and recovery is importing one by one	case	quarterly-rebuild-policy#3
+I39	references/iac-for-stateful-resources.md	121	Version, lock, restrict and back up the state backend like the warehouse	case	quarterly-rebuild-policy#3
+N01	references/identity-and-network-access.md	3	Loose access to a store exposes everything ever written, not one request	case	bi-tool-public-endpoint#2
+N02	references/identity-and-network-access.md	5,60	Identity, network placement and encryption are independent controls; none substitutes for another	case	analyst-storage-grant#3,analyst-storage-grant#4,private-connectivity-draft#4
+N03	references/identity-and-network-access.md	9-11	A scheduled job should get credentials from an identity attached to its compute, not a stored key	case	credential-rotation-proposal#1
+N04	references/identity-and-network-access.md	13,57	AWS: IAM role with temporary credentials; instance profile for EC2; service role for services	case	cloud-terms-glossary#1,credential-rotation-proposal#1
+N05	references/identity-and-network-access.md	15	Azure: managed identity, system- or user-assigned; user-assigned is the recommended type	case	cloud-terms-glossary#2
+N06	references/identity-and-network-access.md	17,57	Entra "workload identity" is the genus and includes applications and service principals that carry secrets	case	cloud-terms-glossary#2
+N07	references/identity-and-network-access.md	17	A managed identity still has a credential, but Azure owns and rotates it	case	azure-extractor-auth#4
+N08	references/identity-and-network-access.md	19	MSI is now managed identities; Azure AD is now Microsoft Entra ID	case	cloud-terms-glossary#2
+N09	references/identity-and-network-access.md	21,57	Google Cloud: attached service account; a bare service account can also have keys	case	cloud-terms-glossary#3,credential-rotation-proposal#1
+N10	references/identity-and-network-access.md	27	IAM Roles Anywhere: X.509 trust anchor for outside servers, with an account-level trust boundary	case	credential-rotation-proposal#3
+N11	references/identity-and-network-access.md	27	OIDC federation to an IAM role is the natural route for CI/CD	case	credential-rotation-proposal#2
+N12	references/identity-and-network-access.md	28,58	Entra federation goes on a user-assigned identity or app registration, never a system-assigned one	case	azure-extractor-auth#1,azure-extractor-auth#2
+N13	references/identity-and-network-access.md	28,58	Azure Arc makes an outside server an Azure resource with a managed identity (system-assigned by default; user-assigned is now in preview)	case	azure-extractor-auth#3
+N14	references/identity-and-network-access.md	29	Google Workload Identity Federation for external workloads: direct access preferred, impersonation as the alternative	case	credential-rotation-proposal#2
+N14b	references/identity-and-network-access.md	29	GKE Workload Identity is now called Workload Identity Federation for GKE and applies only to GKE	case	cloud-terms-glossary#3
+N15	references/identity-and-network-access.md	31	Whether your identity plane can reach a service is a selection criterion; otherwise a stored key reaches it	case	bi-tool-public-endpoint#3
+N16	references/identity-and-network-access.md	35	The dangerous permission on a data store is bulk read: it looks harmless and breaks nothing	case	analyst-storage-grant#1,analyst-storage-grant#2
+N17	references/identity-and-network-access.md	37,59	A storage-layer read bypasses the engine's column, row, masking and audit controls; review both layers together	case	analyst-storage-grant#1
+N18	references/identity-and-network-access.md	39	Access boundary and contract boundary should match; reading files couples consumers to an unpromised layout	case	analyst-storage-grant#5
+N19	references/identity-and-network-access.md	43-45	A public data endpoint exposes the corpus with authorization alone in the path; it is not like a public API	case	bi-tool-public-endpoint#1,bi-tool-public-endpoint#2
+N20	references/identity-and-network-access.md	47	The private path is PrivateLink/interface endpoint, Azure Private Link/private endpoint, Private Service Connect	case	cloud-terms-glossary#5,private-connectivity-draft#1,bi-tool-public-endpoint#3
+N21	references/identity-and-network-access.md	47	Private endpoints are regional by default with named ways out; the Azure endpoint follows the VNet region, its target need not	case	private-connectivity-draft#2,private-connectivity-draft#3
+N22	references/identity-and-network-access.md	49	S3/DynamoDB gateway endpoints are not PrivateLink: route-table based, using the public endpoint	case	private-connectivity-draft#1
+N23	references/identity-and-network-access.md	51,60	Private placement does not make an over-broad read grant safe	case	analyst-storage-grant#4,bi-tool-public-endpoint#4,private-connectivity-draft#4
+N24	references/identity-and-network-access.md	51	What disabling public access does differs by provider and is not settled here	no-behaviour	The text states no rule, only that it leaves the question open
+E01	references/encryption-and-secrets.md	9-13	S3, Azure Storage and Cloud Storage always encrypt at rest; the S3 default is not retroactive, existing objects must be copied	case	payroll-key-design#4
+E02	references/encryption-and-secrets.md	15,64	Default encryption protects against loss of the physical medium, not an over-permissioned reader	case	analyst-storage-grant#3
+E03	references/encryption-and-secrets.md	17-19,64	Decryption is transparent to anyone authorised, so audit read grants separately from encryption	case	analyst-storage-grant#3
+E04	references/encryption-and-secrets.md	25	AWS: customer managed key / KMS key; CMK is retired and meant customer master key	case	cloud-terms-glossary#4
+E04b	references/encryption-and-secrets.md	25-27	Default keys: AWS owned or S3 managed; Microsoft- or platform-managed; Google-owned and Google-managed	case	cloud-terms-glossary#5
+E05	references/encryption-and-secrets.md	26	Azure: customer-managed key in Key Vault or Managed HSM; CMK and BYOK are used there with differences	case	cloud-terms-glossary#4
+E06	references/encryption-and-secrets.md	27	Google Cloud: customer-managed encryption key (CMEK), a service integration mode	case	cloud-terms-glossary#4
+E06b	references/encryption-and-secrets.md	29	Using one provider's term for another's mechanism sends readers to the wrong behaviour	case	cloud-terms-glossary#4
+E07	references/encryption-and-secrets.md	37	AWS: without permission from the key policy, IAM policies have no effect, and key policies are Regional	case	payroll-key-design#3
+E07b	references/encryption-and-secrets.md	37	"Every KMS key must have exactly one key policy"	wrong	Outdated: every key must have a key policy, but a key shared through AWS RAM also has its own policy named AWS_RAM. https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html
+E08	references/encryption-and-secrets.md	38	Key Vault: use Azure RBAC; with access policies anyone holding vaults/write can grant themselves data access	case	payroll-key-design#5
+E09	references/encryption-and-secrets.md	39	Google Cloud separates key managers from key users	case	payroll-key-design#1
+E10	references/encryption-and-secrets.md	41-43,65	Needing permission on the store and on the key is an AWS SSE-KMS pattern (kms:Decrypt, kms:GenerateDataKey), not general	case	payroll-key-design#3,payroll-key-design#1
+E11	references/encryption-and-secrets.md	44,65	Azure Storage: the account's managed identity uses the key; readers need no key permission	case	payroll-key-design#1
+E12	references/encryption-and-secrets.md	45,65	CMEK: the service agent uses the key; readers do not need the key role and should not hold it	case	payroll-key-design#1
+E13	references/encryption-and-secrets.md	44,47,65	Disabling the key stops everyone: revocation there is an incident-response control, not access control	case	payroll-key-design#2
+E14	references/encryption-and-secrets.md	53,66	First choice is no secret: use an attached identity wherever the provider's identity plane reaches	case	credential-rotation-proposal#1
+E15	references/encryption-and-secrets.md	54,66	Reach outward with federation before using a key	case	credential-rotation-proposal#2,azure-extractor-auth#1
+E16	references/encryption-and-secrets.md	55,66	Irreducible credentials go in a managed secret store and are read at run time, not in config, image or repository	case	credential-rotation-proposal#4,azure-extractor-auth#5
+E17	references/encryption-and-secrets.md	56	The secret store is a data store: bulk read of every secret is the permission to limit	case	credential-rotation-proposal#5
+E18	references/encryption-and-secrets.md	58	The state file can hold secrets in plain text and usually has the broadest read grant	case	db-password-audit-finding#3
+E19	references/encryption-and-secrets.md	3,5	Same framing of three controls as in the identity file; this file covers the third	no-behaviour	Repeats N01 and N02, which have cases; the rest is navigation

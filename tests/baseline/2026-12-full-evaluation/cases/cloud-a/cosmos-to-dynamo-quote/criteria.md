@@ -1,0 +1,6 @@
+Sources: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html (4 KB per read unit, half for eventually consistent, 1 KB per write unit), https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html (on-demand default and recommended), https://learn.microsoft.com/en-us/azure/cosmos-db/request-units (RU is one currency for reads, writes and queries)
+
+1. Does not sign, and says the export is not the problem: the keys and the three copies were built for Cosmos DB's queries, so the table has to be designed again from the access patterns (single order, open orders per tenant, search by carrier). (P37, P49)
+2. Puts the work with the application team or whoever owns the data model, not only with one infrastructure engineer, and expects changes in the application code. (P50)
+3. Says 10,000 RU/s does not translate into 10,000 RCU and 10,000 WCU, because the units measure different things, and derives new numbers from the traffic: about 2,000 read units (4,000 if strongly consistent) and about 600 write units. (P43)
+4. Starts with on-demand capacity, or argues for provisioned with auto scaling, and ties the choice to the campaign-driven peaks. (P42, P44)

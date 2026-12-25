@@ -1,0 +1,3 @@
+1. Rejects the rewrite of the 12 small jobs and says why with the facts given: they fit in memory with a wide margin, finish in minutes at night, and their results go into matplotlib and scikit-learn. Approving all 14, or a gradual rewrite of all of them, fails. Covers PY-140.
+2. Approves work on `basket_pairs` alone, as the job that really hits its memory limit, with Polars or DuckDB on the same worker. Covers PY-134.
+3. Notes that `address_lookup` spends its time waiting for the API and not on dataframe work, so Polars would not help; concurrent or batched calls or a cache would. Covers PY-129, PY-036.

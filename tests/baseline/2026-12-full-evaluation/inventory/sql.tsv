@@ -1,0 +1,231 @@
+id	file	line	statement	class	case
+S-description	SKILL.md	1-4	Skill name, trigger description and engine scope	no-behaviour	Routing metadata for the skill loader; it states no SQL rule an answer could follow or break
+S-overview	SKILL.md	6-10	Scope: six engines in full, Oracle/Synapse/Fabric targeted; read the reference first	no-behaviour	Describes which file covers what; the one factual point in it (Synapse and Fabric differ) has its own row S-synapse-not-fabric
+S-synapse-not-fabric	SKILL.md	10	Synapse dedicated pools and Fabric Warehouse are different products and must not be treated as interchangeable	case	synapse-to-fabric-scope#1 synapse-to-fabric-scope#2 synapse-to-fabric-scope#3
+S-when-to-use	SKILL.md	12-22	List of situations that load the skill, and what belongs to modeling or python skills instead	no-behaviour	Trigger list and pointers to sibling skills; each situation is covered by the row of its technique
+S-order-of-reading	SKILL.md	8-10	Name where engines really differ instead of assuming one engine is universal	case	shared-sql-dialect#1 shared-sql-dialect#2 shared-sql-dialect#3
+N-order	references/query-execution-and-null-semantics.md	5-13,41; SKILL 28	Logical order FROM, WHERE, GROUP BY, HAVING, SELECT, DISTINCT, ORDER BY, LIMIT holds on every engine	case	snowflake-report-to-sqlserver#1
+N-alias-where	references/query-execution-and-null-semantics.md	15-22,77; SKILL 28	A SELECT alias cannot be used in WHERE on PostgreSQL, MySQL, SQL Server, BigQuery, Redshift: repeat the expression or filter outside	case	snowflake-report-to-sqlserver#1
+N-alias-snowflake	references/query-execution-and-null-semantics.md	23,41	Snowflake accepts a SELECT alias in WHERE; do not port that assumption to another engine	case	snowflake-report-to-sqlserver#1
+N-alias-reeval	references/query-execution-and-null-semantics.md	23	Snowflake re-evaluates the aliased expression rather than reusing the computed value	wrong	https://docs.snowflake.com/en/sql-reference/sql/select says the expression is evaluated only once in many cases and can be evaluated several times in some; re-evaluation is a possibility, not the rule
+N-alias-nondeterministic	references/query-execution-and-null-semantics.md	23	Even on Snowflake do not filter on the alias of a non-deterministic expression: WHERE may see another value than SELECT	case	snowflake-holdout-assignment#1 snowflake-holdout-assignment#2
+N-where-having	references/query-execution-and-null-semantics.md	24,78; aggregation 15	Row conditions go in WHERE (cheaper), conditions on an aggregate go in HAVING	case	payment-reconciliation#4
+N-window-filter	references/query-execution-and-null-semantics.md	25-39,79	A window result cannot be filtered in WHERE or HAVING; wrap it in a CTE or subquery	case	seller-rewards-ranking#4 snowflake-report-to-sqlserver#3
+N-3vl	references/query-execution-and-null-semantics.md	43-45,81	Comparisons with NULL are unknown and the row is dropped; use IS NULL or a NULL-safe comparison, never = NULL	case	snowflake-report-to-sqlserver#5
+N-not-in	references/query-execution-and-null-semantics.md	47-61,80; SKILL 29,56-64,80; joins 57,69	NOT IN over a list with a NULL returns zero rows on every engine; default to NOT EXISTS	case	store-performance-report#5
+N-audit	references/query-execution-and-null-semantics.md	69-71	Check nullability of join and filter columns before writing the query; NULLs are a data-quality problem	case	store-performance-report#5
+N-agg-nulls	references/query-execution-and-null-semantics.md	63	Aggregates skip NULLs except COUNT(*)	case	store-performance-report#2
+N-avg	references/query-execution-and-null-semantics.md	63,82	AVG over a column where NULL means zero has the wrong denominator; use AVG(COALESCE(col, 0))	case	store-performance-report#3
+N-sum-null	references/query-execution-and-null-semantics.md	63,66	SUM of no rows is NULL, not zero; COALESCE supplies the default	case	store-performance-report#2
+N-nullif	references/query-execution-and-null-semantics.md	65-67	NULLIF(y, 0) protects a division by zero	case	store-performance-report#4
+J-left	references/joins.md	5-6	INNER keeps matches only; LEFT/RIGHT keep every row of the preserved side with NULLs	case	store-performance-report#1
+J-full	references/joins.md	7	FULL JOIN keeps unmatched rows of both sides	case	payment-reconciliation#1
+J-cross	references/joins.md	8,70	CROSS JOIN is the right tool for deliberate combinations and date spines, not always a mistake	case	app-usage-metrics#3
+J-self	references/joins.md	9	SELF JOIN serves hierarchies and row-to-row comparison	case	synapse-to-fabric-scope#4
+J-outer-filter	references/joins.md	11-28,67; SKILL 30,66-74,81	A condition on the optional side of a LEFT JOIN belongs in ON; in WHERE it turns the join into an INNER JOIN	case	store-performance-report#1
+J-filter-full	references/joins.md	28	Conditions on the preserved side are free to go in WHERE; those on an optional side are not (both sides are optional in a FULL JOIN)	case	payment-reconciliation#3
+J-fanout	references/joins.md	30-42,68; SKILL 31,82	Joining a non-unique key repeats rows and inflates SUM/COUNT with no error; it is fine for the many side until a second one-to-many child is joined	prior	refunds-column-fanout
+J-preaggregate	references/joins.md	44	Aggregate or deduplicate the many side before the join that feeds an aggregate	case	payment-reconciliation#2
+J-anti	references/joins.md	46-57; SKILL 32	Semi and anti joins: EXISTS / NOT EXISTS; LEFT JOIN IS NULL is equivalent, NOT IN is not with NULLs	case	store-performance-report#5
+J-grain	references/joins.md	59-61	Reason about semantics and grain before writing the aggregate	case	payment-reconciliation#2
+J-performance-axis	references/joins.md	61	Third axis: which side is large, is the key indexed, does a distributed engine need a broadcast hint	no-behaviour	A reminder of questions with no rule attached; the broadcast hint belongs to the Spark part, and join locality on an MPP engine is tested in synapse-distribution-key
+A-count	references/aggregation-patterns.md	3-13,75	COUNT(*) counts rows, COUNT(col) non-NULL values, COUNT(DISTINCT col) distinct non-NULL values	case	store-performance-report#2
+A-conditional	references/aggregation-patterns.md	17-28; SKILL 33	Aggregate by condition in one pass instead of one query per condition	case	subtotals-query-design#4
+A-filter-portability	references/aggregation-patterns.md	30-51,76; SKILL 33,83	FILTER (WHERE ...) works on PostgreSQL only; SUM(CASE ...) is the portable form	case	shared-sql-dialect#1
+A-filter-bq	references/aggregation-patterns.md	45	BigQuery has no FILTER; it filters inside the call, COUNT(* WHERE ...), in Preview	case	shared-sql-dialect#1
+A-filter-mysql	references/aggregation-patterns.md	48	MySQL has no FILTER, including 9.7	case	mysql-dimension-port#5
+A-filter-azure	references/aggregation-patterns.md	49	Neither Synapse dedicated nor Fabric Warehouse supports FILTER	case	synapse-to-fabric-scope#5
+A-rollup	references/aggregation-patterns.md	53-57,61-65; SKILL 34	ROLLUP gives the hierarchy of prefixes plus the grand total in one pass	case	subtotals-query-design#1
+A-cube	references/aggregation-patterns.md	58	CUBE gives every combination, more than needed when only some are asked for	case	subtotals-query-design#2
+A-grouping-sets	references/aggregation-patterns.md	59	GROUPING SETS states exactly the combinations wanted	case	subtotals-query-design#1
+A-n-queries	references/aggregation-patterns.md	55,79	Separate GROUP BY queries per level scan the data once each	case	subtotals-query-design#3
+A-mysql-grouping	references/aggregation-patterns.md	67,77	MySQL supports only ROLLUP; CUBE and GROUPING SETS are emulated with UNION ALL (still true in the 9.7 manual)	case	mysql-dimension-port#5
+A-synapse-cube	references/aggregation-patterns.md	69,78	Synapse dedicated has ROLLUP but no CUBE or GROUPING SETS; Fabric Warehouse supports all three	case	synapse-to-fabric-scope#3
+A-grouping-id	references/aggregation-patterns.md	69	GROUPING_ID() is not available in Fabric Warehouse	wrong	https://learn.microsoft.com/en-us/fabric/data-warehouse/analytical-functions documents GROUPING_ID in Fabric Data Warehouse with a working example (outdated statement)
+W-purpose	references/window-functions.md	1-3,102-104	Window functions replace self-joins and imperative logic with one pass	case	app-usage-metrics#2
+W-anatomy	references/window-functions.md	5-15	OVER (PARTITION BY, ORDER BY, frame) computes over related rows without collapsing them	case	app-usage-metrics#1
+W-rownumber-exact	references/window-functions.md	17-25,66,110; SKILL 36	ROW_NUMBER for exactly N rows; ties are broken arbitrarily unless the ORDER BY is unique	case	seller-rewards-ranking#1
+W-dense-rank	references/window-functions.md	25,54-66,110	DENSE_RANK <= N answers "the N highest distinct values"	case	seller-rewards-ranking#2
+W-rank	references/window-functions.md	24,66,110	RANK <= N answers "the first N rank positions" and may return more than N rows	case	seller-rewards-ranking#3
+W-dedupe	references/window-functions.md	27-40; SKILL 35; patterns 5-7	Latest row per key: CTE, ROW_NUMBER ordered by updated_at DESC, keep rn = 1	case	snowflake-merge-duplicates#1 stored-procedure-proposal#2
+W-dedupe-selfjoin	references/window-functions.md	113	Deduplicating with a self-join on MAX(updated_at) is slower and longer than ROW_NUMBER	case	dbt-project-to-redshift#4 app-usage-metrics#2
+W-qualify	references/window-functions.md	42-52; SKILL 38; execution 39	QUALIFY filters a window result directly on Snowflake, BigQuery and Redshift; PostgreSQL and MySQL do not have it	case	shared-sql-dialect#2
+W-qualify-mssql	references/window-functions.md	52	SQL Server has no QUALIFY; the CTE wrap is the only way	case	shared-sql-dialect#2 seller-rewards-ranking#4 snowflake-report-to-sqlserver#3
+W-qualify-fabric	references/window-functions.md	52; SKILL 38	Fabric Warehouse has QUALIFY, Synapse dedicated does not	case	synapse-to-fabric-scope#3
+W-qualify-redshift-alias	references/window-functions.md	48	Redshift requires a table alias when QUALIFY directly follows FROM	case	dbt-project-to-redshift#3
+W-lag	references/window-functions.md	68-78; SKILL 36	LAG/LEAD read the previous or next row of the partition for deltas and time between events	case	dbt-project-to-redshift#4
+W-running-total	references/window-functions.md	80-86,96-98,111; SKILL 37,84	With ORDER BY and no frame the default is RANGE, which includes tied rows; write ROWS explicitly for a running total	prior	running-total-tied-dates
+W-moving-avg	references/window-functions.md	88-94	A 7-row average is a 7-day average only with one row per day and no gaps; fill the calendar first	case	app-usage-metrics#3
+W-snowflake-frame	references/window-functions.md	100,112	Snowflake defaults FIRST_VALUE/LAST_VALUE/NTH_VALUE to the whole partition, unlike ANSI engines; always write the frame	case	snowflake-report-to-sqlserver#2
+C-readability	references/ctes-and-recursion.md	1-5,48-50	CTEs are for legibility and recursion, not a performance tool by default	case	cte-ban-proposal#1 cte-ban-proposal#5
+C-pg-inline	references/ctes-and-recursion.md	5,57; SKILL 87	PostgreSQL 12+ inlines a side-effect-free CTE referenced once; before 12 it was always materialized	case	cte-ban-proposal#1
+C-pg-materialized	references/ctes-and-recursion.md	5,57; SKILL 87	A CTE referenced more than once is materialized by default; AS MATERIALIZED / NOT MATERIALIZED overrides it	case	cte-ban-proposal#3
+C-mssql-inline	references/ctes-and-recursion.md	5,57	SQL Server never materializes a CTE	case	cte-ban-proposal#5
+C-bq-inline	references/ctes-and-recursion.md	5,57	BigQuery inlines CTEs and may evaluate one several times	case	cte-ban-proposal#5
+C-snowflake-inline	references/ctes-and-recursion.md	5,57	Snowflake inlines CTEs into the plan rather than materializing them by default	no-behaviour	Not testable fairly: no Snowflake document found that states a default, so a grader has no source to judge an answer against (premise not verified)
+C-correlated	references/ctes-and-recursion.md	7-22,56; SKILL 39; optimization 70	A correlated subquery runs once per outer row; rewrite it as a join to a pre-aggregate, and recognise it on sight	case	cte-ban-proposal#2
+C-correlated-window	references/ctes-and-recursion.md	9,50,56	A correlated lookup of a neighbouring row becomes a window function	case	dbt-project-to-redshift#4
+C-recursive-shape	references/ctes-and-recursion.md	24-40; SKILL 40	Recursive CTE: anchor, UNION ALL, recursive member that joins back to the CTE and stops when it returns nothing	case	oracle-merge-port#4
+C-bq-recursive	references/ctes-and-recursion.md	42,58	BigQuery supports WITH RECURSIVE (preview February 2022, GA March 2023)	case	shared-sql-dialect#3
+C-old-versions	references/ctes-and-recursion.md	42	WITH RECURSIVE since PostgreSQL 8.4 and recursive CTEs since SQL Server 2005	no-behaviour	Release history: every version in support has the feature, so no current answer changes
+C-synapse-none	references/ctes-and-recursion.md	44,61	Synapse dedicated and Fabric Warehouse reject recursive CTEs; unroll a bounded depth with joins or recurse in the application	case	synapse-to-fabric-scope#4
+C-oracle-recursive	references/ctes-and-recursion.md	46,60; SKILL 40	Oracle takes no RECURSIVE keyword and needs the column list (ORA-32039)	case	oracle-merge-port#4
+C-mssql-keyword	references/ctes-and-recursion.md	46,60; SKILL 40	SQL Server takes no RECURSIVE keyword; the column list is optional there	case	shared-sql-dialect#3
+C-connect-by	references/ctes-and-recursion.md	46	Oracle CONNECT BY stays valid and shorter for a single-root hierarchy; recursive WITH adds SEARCH and CYCLE	case	oracle-merge-port#4
+C-generate-series	references/ctes-and-recursion.md	59	Use the native series generator for a date range instead of recursion	case	app-usage-metrics#4
+Q-plan-first	references/query-optimization-and-production.md	5-12,82; SKILL 47,88	Read EXPLAIN (ANALYZE) and find the most expensive operator before adding an index or changing anything	case	index-request-approval#1 cte-ban-proposal#2
+Q-plan-first-redshift	references/query-optimization-and-production.md	7	Optimizing (or buying capacity) without the plan is guessing	case	redshift-upsize-request#1
+Q-plan-first-mssql	references/query-optimization-and-production.md	7	Look at the plan in use before changing the server	case	tenant-report-slow#4
+Q-index-cost	references/query-optimization-and-production.md	16; SKILL 48	An index speeds up lookups and slows every write, and takes storage	case	index-request-approval#1
+Q-low-cardinality	references/query-optimization-and-production.md	16	An index on a low-cardinality column barely helps	case	index-request-approval#2
+Q-prefix	references/query-optimization-and-production.md	16; SKILL 48	Leftmost prefix: (a,b,c) serves a, ab, abc, not b or c alone	case	index-request-approval#3
+Q-brin	references/query-optimization-and-production.md	25	BRIN for very large tables naturally ordered on disk	case	index-request-approval#4
+Q-gin-gist	references/query-optimization-and-production.md	18-24; SKILL 48	B-tree is the default; GIN for JSONB containment, arrays and full text; GiST for ranges, geometry and nearest neighbour	case	index-request-approval#5
+Q-stat-views	references/query-optimization-and-production.md	27	pg_stat_statements finds the queries with most total time (preload library, restart, CREATE EXTENSION)	case	cte-ban-proposal#4
+Q-stat-indexes	references/query-optimization-and-production.md	27	pg_stat_user_indexes shows whether an existing index is used	no-behaviour	Applies only after an index exists and changes no design answer; naming the view is a lookup, and the decision it supports (measure before keeping or adding) is tested by index-request-approval#1
+Q-credit	references/query-optimization-and-production.md	29	Attribution to another repository	no-behaviour	Credit line
+Q-snowflake-micropartitions	references/query-optimization-and-production.md	33-35	Snowflake: micro-partitions with metadata pruning and an optional clustering key	case	redshift-upsize-request#5
+Q-bq-partition-cluster	references/query-optimization-and-production.md	36	BigQuery: partitioning (usually by date) plus clustering drive pruning	case	bigquery-events-layout#1
+Q-bq-no-index	references/query-optimization-and-production.md	36	BigQuery has no secondary index concept at all	wrong	https://docs.cloud.google.com/bigquery/docs/search documents search indexes (CREATE SEARCH INDEX) that optimize =, IN and LIKE on string and numeric columns
+Q-bq-index-choice	references/query-optimization-and-production.md	33,36	A PostgreSQL-style secondary index is not the tool for selective filters on BigQuery; clustering is	case	bigquery-events-layout#2
+Q-bq-reversibility	references/query-optimization-and-production.md	36,43	Partitioning is the high-impact choice to get right at design time	case	bigquery-events-layout#3
+Q-redshift-sortkey	references/query-optimization-and-production.md	37	Redshift: sort keys and zone maps allow block skipping, distribution keys give join locality	case	redshift-upsize-request#2
+Q-redshift-vocabulary	references/query-optimization-and-production.md	37,85	Clustering key and micro-partition are Snowflake terms; do not apply them to Redshift	case	redshift-upsize-request#5
+Q-synapse-dist	references/query-optimization-and-production.md	38,86	Synapse: choose HASH on a high-cardinality, evenly spread column (or ROUND_ROBIN, REPLICATE)	case	synapse-distribution-key#1
+Q-synapse-skew	references/query-optimization-and-production.md	38,86	A low-cardinality or skewed key concentrates rows on some of the 60 distributions; a query is as fast as the slowest one	case	synapse-distribution-key#2
+Q-synapse-partition	references/query-optimization-and-production.md	38	Date elimination comes from a range partition inside each distribution	case	synapse-distribution-key#3
+Q-synapse-ctas	references/query-optimization-and-production.md	38,86	Changing the distribution column means rebuilding the table with CTAS	case	synapse-distribution-key#4
+Q-fabric-auto	references/query-optimization-and-production.md	39,87	Fabric Warehouse exposes no distribution key; do not carry over the pool tuning (it has since added optional CLUSTER BY, in preview)	case	synapse-to-fabric-scope#1
+Q-pruning	references/query-optimization-and-production.md	43; SKILL 49	Filter on the partition or sort column so that the engine skips data; the highest-impact optimization	case	redshift-upsize-request#2
+Q-pushdown	references/query-optimization-and-production.md	44	Filters are applied as close to the source as possible so less data is read	case	redshift-upsize-request#1
+Q-projection	references/query-optimization-and-production.md	45,83; SKILL 49	Read only the needed columns; SELECT * is an anti-pattern on columnar storage	case	redshift-upsize-request#3
+Q-projection-bq	references/query-optimization-and-production.md	45,83	On BigQuery on-demand unused columns are billed	case	bigquery-events-layout#4
+Q-cost-conflation	references/query-optimization-and-production.md	47-49,88	Cost drivers differ per engine; one bytes-scanned rule for all is wrong	case	warehouse-savings-kpi#1
+Q-cost-bigquery	references/query-optimization-and-production.md	51	BigQuery on-demand bills bytes scanned; editions bill slots; know which one the project uses	case	warehouse-savings-kpi#2
+Q-cost-snowflake	references/query-optimization-and-production.md	52	Snowflake bills warehouse time per second with a minimum, not bytes	case	warehouse-savings-kpi#3
+Q-cost-synapse	references/query-optimization-and-production.md	53	Synapse dedicated bills provisioned DWUs per hour; pausing is the way to stop the meter	case	warehouse-savings-kpi#4
+Q-cost-fabric	references/query-optimization-and-production.md	54	Fabric bills shared capacity units, smoothed, used by every Fabric workload	case	warehouse-savings-kpi#5
+Q-levers	references/query-optimization-and-production.md	56	Partition or cluster by the filter column, materialize aggregates that are recomputed often, avoid SELECT *, filter early	case	bigquery-events-layout#4
+Q-sargable	references/query-optimization-and-production.md	58-68,84	A function on the filtered column prevents index use and block skipping; compare the raw column with a range	case	redshift-upsize-request#2
+Q-sargable-universal	references/query-optimization-and-production.md	60-64	WHERE DATE(ts) = ... blocks partition pruning (stated for every engine)	wrong	https://docs.cloud.google.com/bigquery/docs/querying-partitioned-tables shows DATE(ts) = constant pruning partitions on BigQuery; the rule holds for PostgreSQL and Redshift, not everywhere
+Q-in-list	references/query-optimization-and-production.md	70	A large IN list becomes a join or EXISTS	case	redshift-upsize-request#4
+Q-filter-early	references/query-optimization-and-production.md	70	Filter before aggregating rather than after	case	payment-reconciliation#4
+Q-dbt-unique-key	references/query-optimization-and-production.md	74	dbt incremental models depend on unique_key for an upsert instead of an append	case	dbt-column-change-release#2
+Q-dbt-append	references/query-optimization-and-production.md	74	With no unique_key the run appends	case	dbt-project-to-redshift#2
+Q-dbt-strategy-default	references/query-optimization-and-production.md	74	merge is the default strategy on Snowflake, BigQuery and Databricks; delete+insert on PostgreSQL and Redshift	case	dbt-project-to-redshift#1
+Q-dbt-merge	references/query-optimization-and-production.md	72-74	A large part of the SQL lives in dbt models whose reruns must be idempotent	case	dbt-column-change-release#1
+Q-dbt-tests	references/query-optimization-and-production.md	74	unique, not_null, accepted_values and relationships are SQL assertions inside dbt, not a separate framework	case	dbt-column-change-release#5
+Q-dbt-severity	references/query-optimization-and-production.md	74	severity, error_if, warn_if and store_failures are outside this skill	no-behaviour	Pointer to another part of the suite; no rule is stated here (store_failures is tested by the prior quality case store-failures-as-quarantine)
+Q-dbt-layering	references/query-optimization-and-production.md	76,89	Layering, naming and ref() structure belong to the pipelines skill, not to SQL	no-behaviour	Says which skill owns the topic; it changes no answer about SQL
+P-default	references/procedural-extensions.md	3,232; SKILL 50	Default to a declarative statement; use a routine only when the logic cannot be a query	case	stored-procedure-proposal#1
+P-default-cost	references/procedural-extensions.md	3	Procedural code in the database costs tooling, tests and composability	case	stored-procedure-proposal#5
+P-legit	references/procedural-extensions.md	3,232	Legitimate uses: branching rules across statements, side effects outside the row set, admin and metadata-driven scripting	case	stored-procedure-proposal#3
+P-set-based	references/procedural-extensions.md	3,238	A row-set transformation is a window function, CTE or MERGE, not a loop	case	stored-procedure-proposal#2
+P-anchoring	references/procedural-extensions.md	7-17,35	%TYPE and %ROWTYPE copy only the datatype, not constraints or defaults	case	oracle-fee-posting#4
+P-block-structure	references/procedural-extensions.md	5-7	PL/SQL block: optional DECLARE and EXCEPTION, mandatory BEGIN and END	no-behaviour	Syntax definition; a wrong block does not compile, and every PL/SQL case needs a valid one
+P-tsql-functions	references/procedural-extensions.md	19	T-SQL functions come in scalar, inline and multi-statement table-valued forms	no-behaviour	Pure enumeration: the text gives no criterion for choosing among them
+P-go	references/procedural-extensions.md	19-31	GO is a client batch separator the server never sees; CREATE PROCEDURE must be alone in its batch	case	index-maintenance-stops-early#2
+P-table-variables	references/procedural-extensions.md	33	Table variables have no statistics, cause no recompiles, ignore rollback and log less; prefer temp tables for significant volumes and test	case	tsql-standard-review#1
+P-pg11	references/procedural-extensions.md	35	CREATE PROCEDURE exists since PostgreSQL 11 (October 2018)	no-behaviour	Release history: versions without it left support in November 2022 or before, so no current answer changes
+P-delimiter	references/procedural-extensions.md	37-48	DELIMITER belongs to the mysql client; drivers send the whole body and must not include it	case	mysql-routine-via-connector#1
+P-mysql-params	references/procedural-extensions.md	50	MySQL procedure parameters may be IN, OUT, INOUT; function parameters are input only	case	mysql-routine-via-connector#5
+P-mysql-no-package	references/procedural-extensions.md	50,207,244	MySQL has no packages (CREATE PACKAGE is MariaDB) and CREATE SCHEMA is CREATE DATABASE; group by name	case	mysql-routine-via-connector#5
+P-cursor-shape	references/procedural-extensions.md	52-101	DECLARE, OPEN, FETCH, CLOSE and the end-of-rows idiom of each dialect (%NOTFOUND, FOUND, NOT FOUND handler)	case	mysql-routine-via-connector#2 index-maintenance-stops-early#1
+P-fetch-status	references/procedural-extensions.md	59	@@FETCH_STATUS is global to the connection, not to one cursor	case	index-maintenance-stops-early#1
+P-mysql-order	references/procedural-extensions.md	81,103	In MySQL the cursor is declared after variables and before handlers	case	mysql-routine-via-connector#2
+P-mysql-cursor-limits	references/procedural-extensions.md	103	MySQL cursors are read-only (no WHERE CURRENT OF) and non-scrollable	case	mysql-routine-via-connector#2
+P-mysql-cursor-name	references/procedural-extensions.md	103	MySQL cursors have no real name and only one can be open per prepared statement	wrong	https://dev.mysql.com/doc/refman/8.4/en/cursors.html: cursors in stored programs are declared, opened, fetched and closed by name, and the manual example keeps two open at once; the quoted limit is about server-side cursors of prepared statements
+P-rbar	references/procedural-extensions.md	105,238; SKILL 50,89	Looping over a cursor to do what one statement does pays per-row overhead (RBAR)	case	stored-procedure-proposal#1
+P-vendor-cost	references/procedural-extensions.md	107-111	Vendors document the cost: context switches in Oracle, tempdb worktables in SQL Server, slow large cursors in MySQL	case	packages-to-postgres-plan#3
+P-set-based-migration	references/procedural-extensions.md	232,238	Rewrite cursor loops as set-based statements first, in any dialect	case	packages-to-postgres-plan#3
+P-cursor-valid	references/procedural-extensions.md	113	Cursors are justified for paging a large result or returning it by refcursor in PostgreSQL	case	stored-procedure-proposal#4
+P-cursor-valid-mssql	references/procedural-extensions.md	113,238	SQL Server documents cases where cursors are necessary and recommends fast-forward read-only ones	case	tsql-standard-review#5
+P-cursor-admin	references/procedural-extensions.md	3,113	A loop that runs a command per database is a proper use of a cursor	case	index-maintenance-stops-early#3
+P-when-others	references/procedural-extensions.md	117,239	End WHEN OTHERS with RAISE or RAISE_APPLICATION_ERROR (-20000 to -20999); otherwise errors vanish	case	oracle-fee-posting#1
+P-plw	references/procedural-extensions.md	117,138,239	Only PL/SQL warns about it at compile time (PLW-06009)	no-behaviour	Tooling trivia: the answer that matters is ending the handler with RAISE, tested by oracle-fee-posting#1
+P-trycatch-swallow	references/procedural-extensions.md	119-132,240	A CATCH block does not return the error to the caller; without THROW it is swallowed	case	tsql-standard-review#2
+P-throw	references/procedural-extensions.md	119	New T-SQL code uses THROW instead of RAISERROR	case	tsql-standard-review#2
+P-tsql-history	references/procedural-extensions.md	119	TRY...CATCH since 2005, THROW since 2012, and the list of ERROR_ functions	no-behaviour	Release history and a list of names; every supported version has them
+P-try-no-transaction	references/procedural-extensions.md	121-132	Statements inside TRY commit one by one without BEGIN TRANSACTION, COMMIT and ROLLBACK in the CATCH	case	tsql-standard-review#3
+P-pg-raise	references/procedural-extensions.md	134	Of the six RAISE levels only EXCEPTION aborts; WARNING hides the failure	case	archive-batches-routine#4
+P-pg-exception-cost	references/procedural-extensions.md	134	A PL/pgSQL block with EXCEPTION is significantly more expensive; do not use it without need	case	packages-to-postgres-plan#4
+P-pg-diagnostics	references/procedural-extensions.md	134	SQLSTATE, SQLERRM and GET STACKED DIAGNOSTICS are available in a handler	no-behaviour	List of available names; no decision or trap depends on it
+P-mysql-undo	references/procedural-extensions.md	136,138	The MySQL UNDO handler is not supported; choose EXIT and propagate the error yourself	case	mysql-routine-via-connector#3
+P-mysql-signal-version	references/procedural-extensions.md	136	SIGNAL and RESIGNAL since MySQL 5.5	no-behaviour	Release history; every supported version has them
+P-error-discipline	references/procedural-extensions.md	138,232	No dialect makes error handling safe by default; the developer must propagate on purpose	case	oracle-fee-posting#1 tsql-standard-review#2 mysql-routine-via-connector#3
+P-pg-proc-commit	references/procedural-extensions.md	142,241; SKILL 51	In PostgreSQL only a procedure can commit or roll back; a function cannot (a DO block can too, which the text omits)	case	archive-batches-routine#1
+P-pg-function-commit	references/procedural-extensions.md	142,241	Oracle functions that commit cannot be translated to PostgreSQL functions	case	packages-to-postgres-plan#2
+P-pg-call	references/procedural-extensions.md	142,241	COMMIT fails when CALL runs inside an open transaction or through a function or SELECT	case	archive-batches-routine#3
+P-pg-exception-commit	references/procedural-extensions.md	142,241	COMMIT fails inside a block with an EXCEPTION clause	case	archive-batches-routine#2
+P-oracle-autonomous	references/procedural-extensions.md	146-155; SKILL 51	PRAGMA AUTONOMOUS_TRANSACTION commits a log entry that must survive the caller rollback	case	oracle-fee-posting#2
+P-oracle-autonomous-scope	references/procedural-extensions.md	146-155	An Oracle procedure can commit freely, so a COMMIT for the log commits the caller work too unless it is autonomous	case	oracle-fee-posting#3
+P-mssql-rollback	references/procedural-extensions.md	157	ROLLBACK in SQL Server unwinds to the outermost BEGIN TRANSACTION; no partial rollback by default	case	tsql-standard-review#3
+P-mysql-function-commit	references/procedural-extensions.md	158; SKILL 51	MySQL procedures can commit; functions and triggers cannot	case	mysql-routine-via-connector#5
+P-dyn-oracle	references/procedural-extensions.md	160-170,242	Oracle dynamic SQL: EXECUTE IMMEDIATE ... USING	case	oracle-fee-posting#5
+P-dyn-mssql	references/procedural-extensions.md	172-179,242	T-SQL dynamic SQL: sp_executesql with parameters	case	tsql-standard-review#4
+P-dyn-pg	references/procedural-extensions.md	181-186,242	PL/pgSQL dynamic SQL: EXECUTE ... USING	case	archive-batches-routine#5
+P-dyn-mysql	references/procedural-extensions.md	188-195,242	MySQL dynamic SQL: PREPARE, EXECUTE ... USING, DEALLOCATE	case	mysql-routine-via-connector#4
+P-sniffing	references/procedural-extensions.md	197-199,203,243; SKILL 52	Fast for one caller and slow for another with no code change is parameter sensitivity: the plan was compiled for the first value seen	case	tenant-report-slow#1
+P-sniffing-options	references/procedural-extensions.md	201,243; SKILL 52	Mitigations: RECOMPILE, OPTIMIZE FOR a value, OPTIMIZE FOR UNKNOWN, DISABLE_PARAMETER_SNIFFING, local variables	case	tenant-report-slow#2
+P-sniffing-local	references/procedural-extensions.md	201,243	A local variable trades "wrong for some" for "approximate for everyone"	case	tenant-report-slow#3
+P-packages	references/procedural-extensions.md	205-228	Oracle packages (public spec, private body) have no equivalent; schemas are only namespaces	case	packages-to-postgres-plan#1
+E-portability	references/engineering-query-patterns.md	3	::casts and INTERVAL literals do not run elsewhere; use CAST and native date arithmetic such as DATEADD	case	shared-sql-dialect#4 snowflake-report-to-sqlserver#4
+E-islands	references/engineering-query-patterns.md	9-26,176; SKILL 41	Consecutive runs: sequence value minus ROW_NUMBER is constant inside a run	case	app-usage-metrics#2
+E-islands-distinct	references/engineering-query-patterns.md	9-24	The trick needs one row per step of the sequence	case	app-usage-metrics#5
+E-sessions	references/engineering-query-patterns.md	28-51,176; SKILL 42	Sessions: LAG for the gap, running sum of session starts	case	app-usage-metrics#1
+E-sessions-tiebreak	references/engineering-query-patterns.md	53	Both windows need the same ORDER BY with a unique tiebreaker	case	app-usage-metrics#1
+E-selfjoin-mistake	references/engineering-query-patterns.md	176	A self-join or loop for streaks or sessions is slower and longer	case	app-usage-metrics#2
+E-pivot	references/engineering-query-patterns.md	55-57	Pivot with conditional aggregation	case	subtotals-query-design#4
+E-unpivot	references/engineering-query-patterns.md	57	UNION ALL of one SELECT per column is the portable unpivot	case	shared-sql-dialect#5
+E-merge	references/engineering-query-patterns.md	59-72; SKILL 43,85	MERGE keyed by business key makes a load safe to rerun	case	snowflake-merge-duplicates#1
+E-blind-append	references/engineering-query-patterns.md	173; SKILL 85	A plain INSERT on every load duplicates rows on any rerun	case	snowflake-merge-duplicates#4
+E-merge-pg15	references/engineering-query-patterns.md	74,173; SKILL 43	MERGE exists in PostgreSQL from version 15; older versions need INSERT ... ON CONFLICT	case	customer-upsert-both-clusters#1
+E-merge-returning	references/engineering-query-patterns.md	74,174	MERGE ... RETURNING and merge_action() need PostgreSQL 17	case	customer-upsert-both-clusters#2
+E-merge-mysql	references/engineering-query-patterns.md	74; SKILL 43	MySQL has no MERGE; use INSERT ... ON DUPLICATE KEY UPDATE	case	mysql-dimension-port#3
+E-synapse-merge	references/engineering-query-patterns.md	76,178	MERGE in Synapse dedicated is still preview, with IDENTITY, hint, constructor and HASH-distribution limits	case	synapse-to-fabric-scope#2
+E-fabric-merge	references/engineering-query-patterns.md	76,178	MERGE in Fabric Warehouse is generally available without those limits	case	synapse-to-fabric-scope#2
+E-dup-source	references/engineering-query-patterns.md	78,177	Deduplicate the MERGE source by key; two rows matching one target row raise an error	case	snowflake-merge-duplicates#1
+E-dup-source-pg	references/engineering-query-patterns.md	78,177	Same rule for an upsert on PostgreSQL	case	customer-upsert-both-clusters#3
+E-merge-nondeterministic	references/engineering-query-patterns.md	78	ERROR_ON_NONDETERMINISTIC_MERGE decides whether Snowflake raises an error or picks a row	case	snowflake-merge-duplicates#2
+E-dup-source-insert	references/engineering-query-patterns.md	78,177	Duplicated source rows that match no target row are all inserted	case	snowflake-merge-duplicates#3
+E-oracle-merge	references/engineering-query-patterns.md	80	Oracle MERGE allows one WHEN MATCHED and one WHEN NOT MATCHED clause	case	oracle-merge-port#1
+E-oracle-delete-where	references/engineering-query-patterns.md	80	DELETE WHERE inside WHEN MATCHED removes only rows the same statement updated	case	oracle-merge-port#2
+E-oracle-not-by-source	references/engineering-query-patterns.md	80	Oracle has no WHEN NOT MATCHED BY SOURCE	case	oracle-merge-port#3
+E-watermark	references/engineering-query-patterns.md	82-93,181; SKILL 44	Read above the last watermark minus an overlap longer than the longest write transaction, and upsert; >= does not recover late commits	prior	orders-sync-missing-rows
+E-watermark-store	references/engineering-query-patterns.md	95-102	The watermark is kept between runs in a control table	kept	python-data-engineering/SKILL.md Gate 3 (store keyed by source that outlives the run)
+E-watermark-after-success	references/engineering-query-patterns.md	104	Save the watermark only after the load succeeded	case	invoice-sync-change-source#5
+E-app-timestamp	references/engineering-query-patterns.md	106	updated_at depends on the application setting it and can fail silently	case	invoice-sync-change-source#3
+E-change-tracking	references/engineering-query-patterns.md	106	Prefer an engine change sequence such as SQL Server Change Tracking when it exists	case	invoice-sync-change-source#1
+E-pk-not-sequence	references/engineering-query-patterns.md	106	An auto-increment key finds inserts only, never updates	case	invoice-sync-change-source#2
+E-polling-vs-cdc	references/engineering-query-patterns.md	108	The watermark is polling on a schedule; log-based CDC is a different, lower-latency mechanism	case	invoice-sync-change-source#4
+E-full-load-choice	references/engineering-query-patterns.md	110-112; SKILL 45	A full rebuild needs no watermark state; which tables qualify is decided by size	kept	python-data-engineering/SKILL.md Gate 2
+E-truncate-pg	references/engineering-query-patterns.md	114-118	TRUNCATE rolls back in PostgreSQL	case	reload-runbook-by-engine#1 dlt-replace-strategy#4
+E-truncate-mssql	references/engineering-query-patterns.md	120	TRUNCATE rolls back in SQL Server although it is DDL	case	reload-runbook-by-engine#1
+E-truncate-mysql	references/engineering-query-patterns.md	119,125	TRUNCATE commits implicitly in MySQL	case	reload-runbook-by-engine#2
+E-truncate-mysql-wrap	references/engineering-query-patterns.md	180	Wrapping TRUNCATE in a MySQL transaction protects nothing, including the statements before it; use DELETE	case	mysql-dimension-port#4
+E-truncate-mysql-fk	references/engineering-query-patterns.md	125	InnoDB rejects TRUNCATE on a table referenced by foreign keys, with no CASCADE	case	mysql-dimension-port#4
+E-truncate-mysql-autoinc	references/engineering-query-patterns.md	125	MySQL TRUNCATE drops and recreates the table, which resets AUTO_INCREMENT	no-behaviour	Side effect with no rule attached in the text: it says neither when to want the reset nor when to avoid it
+E-truncate-snowflake	references/engineering-query-patterns.md	121	Snowflake classifies TRUNCATE as DML, so it can be part of a transaction (its transactions page now lists it explicitly)	case	reload-runbook-by-engine#3
+E-truncate-bigquery	references/engineering-query-patterns.md	122	BigQuery runs TRUNCATE inside multi-statement transactions	case	reload-runbook-by-engine#4
+E-truncate-redshift	references/engineering-query-patterns.md	123,125,179; SKILL 86	TRUNCATE commits the open transaction in Redshift, the opposite of PostgreSQL	case	reload-runbook-by-engine#5
+E-truncate-redshift-reload	references/engineering-query-patterns.md	125,179	Replacing DELETE with TRUNCATE in a Redshift reload leaves readers an empty table	prior	redshift-truncate-in-transaction
+E-cross-table	references/engineering-query-patterns.md	127	TRUNCATE then INSERT leaves tables empty during the load and a mixed state across tables after a failure; per-statement guarantees do not prevent it	case	dlt-replace-strategy#4
+E-dlt-strategies	references/engineering-query-patterns.md	127	dlt replace strategies: truncate-and-insert inserts outside the truncate transaction, insert-from-staging publishes in one	case	dlt-replace-strategy#1
+E-dlt-staging-optimized	references/engineering-query-patterns.md	127	staging-optimized drops and recreates the table and takes views and constraints with it	case	dlt-replace-strategy#2
+E-dlt-speed	references/engineering-query-patterns.md	127	staging-optimized buys speed; pay for safety when speed is not the constraint	case	dlt-replace-strategy#3
+E-swap-argument	references/engineering-query-patterns.md	127-129	Build aside and publish is the shape that never exposes a partial state; support varies by engine	case	dlt-replace-strategy#1
+E-swap-snowflake	references/engineering-query-patterns.md	131	ALTER TABLE ... SWAP WITH swaps two tables in one transaction	case	reload-runbook-by-engine#3
+E-swap-redshift	references/engineering-query-patterns.md	132	Redshift deep copy: create, insert, drop the original, rename the copy	case	reload-runbook-by-engine#5
+E-swap-mysql	references/engineering-query-patterns.md	133	MySQL swaps with one atomic multi-table RENAME TABLE	case	reload-runbook-by-engine#2
+E-swap-bigquery	references/engineering-query-patterns.md	134	BigQuery: CREATE OR REPLACE TABLE ... AS SELECT or a WRITE_TRUNCATE job	case	reload-runbook-by-engine#4
+E-swap-endorsement	references/engineering-query-patterns.md	133-134	Which vendors endorse the swap as a named reload pattern	no-behaviour	A remark on how vendor documentation is organised; the SQL to use on each engine is what changes an answer, and that has its own rows
+E-dbt-full-refresh	references/engineering-query-patterns.md	136,182	--full-refresh drops and rebuilds; it is needed after removing a column or changing the incremental logic	case	dbt-column-change-release#1
+E-dbt-refresh-cost	references/engineering-query-patterns.md	136	A full refresh rebuilds everything from scratch and ignores unique_key, so its cost has to be planned	case	dbt-column-change-release#4
+E-dbt-schema-change	references/engineering-query-patterns.md	136	No on_schema_change mode backfills a new column	case	dbt-column-change-release#3
+E-scd2	references/engineering-query-patterns.md	138-163; SKILL 46	Type 2: close the current row and insert the new version in one transaction, with a surrogate key	case	mysql-dimension-port#1
+E-scd2-dedupe	references/engineering-query-patterns.md	165	Staging must hold one row per key or two current versions are inserted	case	mysql-dimension-port#2
+E-is-distinct-mssql	references/engineering-query-patterns.md	165	IS DISTINCT FROM catches changes to and from NULL; SQL Server has it from 2022	case	snowflake-report-to-sqlserver#5
+E-is-distinct-mysql	references/engineering-query-patterns.md	165	On MySQL the NULL-safe comparison is NOT (a <=> b)	case	mysql-dimension-port#1
+E-scd2-mysql	references/engineering-query-patterns.md	165	MySQL rejects a subquery that reads the updated table; use UPDATE ... JOIN	case	mysql-dimension-port#1
+E-overwrite-history	references/engineering-query-patterns.md	175; SKILL 46	Overwriting a dimension row loses the ability to report as it was	prior	segment-attribute-overwrite
+E-scd-pointer	references/engineering-query-patterns.md	167	When Type 2 is the right choice is covered by the modeling skill	no-behaviour	Pointer to another skill; the choice itself is tested by the prior modeling cases

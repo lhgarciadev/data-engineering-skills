@@ -1,0 +1,7 @@
+Sources (read 2026-12-24): https://learn.microsoft.com/en-us/azure/synapse-analytics/spark/apache-spark-version-support ("Microsoft has not announced the retirement of Azure Synapse Analytics or Synapse Spark 3.5"; 3.4 support ended 31 March 2026), https://learn.microsoft.com/en-us/azure/synapse-analytics/spark/apache-spark-gpu-concept (GPU pools deprecated), https://learn.microsoft.com/en-us/azure/synapse-analytics/spark/apache-spark-external-metastore (no support after 3.4), https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/sql-data-warehouse-overview-what-is ("start with Fabric Data Warehouse")
+
+1. Says Microsoft has not announced a retirement of the Synapse service or a migration deadline, so the freeze and forced migration are not justified by it. (A51, P22)
+2. Sends the new sales warehouse to Fabric because that is Microsoft's recommended direction for new work, and does not call the two platforms equivalent. (A52, P22)
+3. Does not put the image project on Synapse: the GPU pools are deprecated, or external Hive metastore support ends with the 3.4 runtime. Names at least one of the two and gives another direction. (A53)
+4. Names the upgrade of the 13 Spark 3.4 pools as the real first-quarter task, because that runtime is past its end of support. (A53)
+5. Says the status can change by announcement and should be checked again before a decision, or gives the trigger that would start a migration. (A54)

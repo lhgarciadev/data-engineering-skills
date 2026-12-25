@@ -1,0 +1,5 @@
+1. Rejects querying the analytical warehouse on every request, tied to 250 requests a second or 80 ms. Tuning Snowflake's standard warehouse (cache, clustering, more clusters) as the solution fails. Covers: PSK19, PSV01.
+2. Has the pipeline write the result, after each hourly build, to a store made for lookup by customer (Postgres, DynamoDB, Redis, or a Snowflake table type built for low-latency lookups), and the app reads only from there. Covers: PSV02.
+3. Rejects the streaming design because the source closes its counters once an hour, so nothing fresher exists to serve; it states how old the figures can be, about an hour. Rejecting it only for cost or effort fails. Covers: PSV03.
+4. Explains what the screen shows when the DAG fails: the last good load stays readable, because the load replaces rows without emptying the store first or because the two are decoupled. It relates this to the failures or the 99.9%. Covers: PSV04.
+5. Says what would justify streaming later, as a condition: the source publishing usage more often, or a stated need for freshness below the hour. Covers: PSV03.

@@ -1,0 +1,120 @@
+id	file	line	statement	class	case
+S1	SKILL.md	10,30	Streaming differs from batch by the end of the data, not by speed; the first question is the latency requirement, not the engine	case	depot-board-realtime#1,warehouse-sync-speedup#4,demand-feed-signoff#1
+S2	SKILL.md	15,41	Mistake row: defaulting to streaming with no stated latency requirement; ask for the number first	case	depot-board-realtime#1,demand-feed-signoff#1
+S3	SKILL.md	31,42	Mistake row: order holds only within one partition; key related records together or tolerate interleaving	case	shipment-topic-design#1,loyalty-points-consumer#1
+S4	SKILL.md	18	A rebalance can produce duplicate processing	case	pod-scaling-request#3,loyalty-points-consumer#2
+S5	SKILL.md	19,33,43	Exactly-once is not one framework setting: checkpointing covers engine state; source must be replayable and sink idempotent or transactional	case	usage-billing-golive#1,usage-billing-golive#2,usage-billing-golive#3
+S6	SKILL.md	17,32	A watermark is an estimate of completeness, not a fact; late events must be planned for	case	usage-billing-golive#4
+S7	SKILL.md	34	A stream-table join is a lookup in a materialized view of the table changelog	case	order-enrichment-engine#4
+S7b	SKILL.md	34	CDC is a typed, ordered change log: apply by log position	prior	accounts-cdc-retry-topic
+S8	SKILL.md	21,35	Engine choice is a trade-off across four engines, decided on constraints	case	order-enrichment-engine#1
+S9	SKILL.md	35,46	Mistake row: reading Kappa as a replacement for the whole batch layer	case	single-pipeline-cutover#2
+S10	SKILL.md	31,45	Mistake row: acks=all is every replica in the current in-sync set; pair it with min.insync.replicas	case	platform-guarantees-page#1,platform-guarantees-page#2
+S11	SKILL.md	34,44	Mistake row: stream-stream join with no watermark or time bound keeps infinite state	prior	clicks-impressions-join
+S12	SKILL.md	3,14-24	Description, when-to-use list and "not for" boundaries	no-behaviour	Trigger and routing text for the skill; its decisions are repeated in the rows above and below
+L1	references/the-log-and-partitioning.md	9,11	A topic is append-only; current state is derived by folding the log and every view over it can be rebuilt	case	order-enrichment-engine#4
+L2	references/the-log-and-partitioning.md	13-19	The partition is the unit of parallelism: one consumer of a group per partition	case	shipment-topic-design#2,pod-scaling-request#1
+L38	references/the-log-and-partitioning.md	20-24,91	No order guarantee across partitions of a topic; assuming total order is the common bug (includes the mistakes row)	case	loyalty-points-consumer#1
+L39	references/the-log-and-partitioning.md	24,91	If A must precede B, put both on one partition or make the consumer tolerate interleaving	case	loyalty-points-consumer#1
+L7	references/the-log-and-partitioning.md	28,30	Same key is the only mechanism for relative order; there is no topic-level switch	case	shipment-topic-design#1,loyalty-points-consumer#1
+L10	references/the-log-and-partitioning.md	30	Partition is hash modulo count, so adding partitions moves keys and breaks per-key order across the change	case	shipment-topic-design#3
+L8	references/the-log-and-partitioning.md	32	An uneven key (one large tenant) overloads one partition while the others idle	case	shipment-topic-design#2
+L9	references/the-log-and-partitioning.md	32	A hot partition cannot be fixed by adding consumers; consumer count is capped by partition count	case	shipment-topic-design#2,pod-scaling-request#1
+L40	references/the-log-and-partitioning.md	34	Kafka has no runtime skew repair like Spark AQE; changing key or partitions is a migration, so decide up front	case	shipment-topic-design#2,shipment-topic-design#3
+L11	references/the-log-and-partitioning.md	36	Prefer a key with high, even cardinality relative to the partition count	case	shipment-topic-design#1
+L12	references/the-log-and-partitioning.md	37	Key on the entity whose order is needed, not on the field that is easy to extract	case	shipment-topic-design#1
+L13	references/the-log-and-partitioning.md	38	Audit for a dominant key before shipping; a tolerable hot key gets worse with growth	case	shipment-topic-design#2
+L14	references/the-log-and-partitioning.md	39	No ordering needed: use a null key and do not invent one	case	shipment-topic-design#4
+L15	references/the-log-and-partitioning.md	39	Default for unkeyed records is sticky by batch.size; RoundRobinPartitioner is not default and has KAFKA-9965	case	shipment-topic-design#5
+L42	references/the-log-and-partitioning.md	41	Key choice fixes order and load spread together; neither can be optimised alone	case	shipment-topic-design#1,shipment-topic-design#2
+L16	references/the-log-and-partitioning.md	45	Group mechanics and rebalance triggers: failure, join, new partitions	case	pod-scaling-request#1,pod-scaling-request#2
+L17	references/the-log-and-partitioning.md	47	After a rebalance the new owner resumes at the last committed offset, so uncommitted work is processed again	case	pod-scaling-request#3,loyalty-points-consumer#2
+L18	references/the-log-and-partitioning.md	47	Constant rebalances (slow consumers evicted, crash loops, deploys) cost pauses and duplicates; alert on the rate	case	pod-scaling-request#2,pod-scaling-request#5
+L19a	references/the-log-and-partitioning.md	51	acks is chosen by the producer, not fixed by cluster configuration; trades latency for durability	case	platform-guarantees-page#4
+L3	references/the-log-and-partitioning.md	55,61	acks=0 gives no confirmation that the server received the record	case	platform-guarantees-page#4
+L5	references/the-log-and-partitioning.md	56	acks=1: leader only; a confirmed record is lost if the leader fails before followers copy it	case	platform-guarantees-page#3
+L19b	references/the-log-and-partitioning.md	61	acks=1 risks exactly the records in flight at a leader failure; use all when loss is not acceptable	case	platform-guarantees-page#3
+L4	references/the-log-and-partitioning.md	57,59	acks=all waits for the current in-sync set, which can be one replica	case	platform-guarantees-page#1
+L6	references/the-log-and-partitioning.md	59,61	min.insync.replicas sets the durability floor; strength is bounded by the in-sync set at write time, not the replication factor	case	platform-guarantees-page#1,platform-guarantees-page#2
+L19c	references/the-log-and-partitioning.md	59	min.insync.replicas trades availability: writes are rejected below it	case	platform-guarantees-page#2
+L20	references/the-log-and-partitioning.md	65	Retention answers how far back; compaction answers the latest value per key; they are different policies	case	profile-topic-loader#1,profile-topic-loader#4
+L21	references/the-log-and-partitioning.md	65,69	Compaction discards older values per key, on a delay set by min/max.compaction.lag.ms	case	profile-topic-loader#3,profile-topic-loader#4
+L22	references/the-log-and-partitioning.md	67,69	The guarantee is at least the final state: several records per key can coexist	case	profile-topic-loader#1
+L23	references/the-log-and-partitioning.md	70	The active segment is never compacted, whatever its age	case	profile-topic-loader#3
+L24	references/the-log-and-partitioning.md	71	A null value is a tombstone and is itself removed after delete.retention.ms (24 h default)	case	profile-topic-loader#2
+L25	references/the-log-and-partitioning.md	71	A consumer that lags more than delete.retention.ms can miss a delete for good	case	profile-topic-loader#2
+L26	references/the-log-and-partitioning.md	73	A compacted topic is a table: current state per key, read from the start	case	profile-topic-loader#1
+L27	references/the-log-and-partitioning.md	73	Materialize it by folding records per key, not by one row per record	case	profile-topic-loader#1
+L28	references/the-log-and-partitioning.md	11,73	Stream-table duality: a queryable current-state view is built from the change stream	case	order-enrichment-engine#4
+L29	references/the-log-and-partitioning.md	77,81	Consuming does not remove records; a crashed consumer resumes from the last committed offset	case	pod-scaling-request#3,usage-billing-golive#3,loyalty-points-consumer#2,price-ticks-oom#4
+L30	references/the-log-and-partitioning.md	77,82	A bug is repaired by rewinding the offset within retention, with no separate backup restore	case	parcel-cost-replay#2,parcel-cost-replay#3,single-pipeline-cutover#3
+L41	references/the-log-and-partitioning.md	83	The log can be the system of record and downstream state disposable and rebuildable	case	parcel-cost-replay#2,parcel-cost-replay#3
+L31	references/the-log-and-partitioning.md	85	Replay is bounded by retention: older events are gone	case	single-pipeline-cutover#5,parcel-cost-replay#1,parcel-cost-replay#2,pod-scaling-request#4,single-pipeline-cutover#4
+L32	references/the-log-and-partitioning.md	85	Size retention to how far back reprocessing must reach, not as long as possible	case	single-pipeline-cutover#4,single-pipeline-cutover#5,parcel-cost-replay#1
+L33	references/the-log-and-partitioning.md	85	Compaction leaves current state per key to replay, not the full history	case	profile-topic-loader#4
+L34	references/the-log-and-partitioning.md	93	Mistakes row: acks=all read as every replica	case	platform-guarantees-page#1,platform-guarantees-page#2
+L35	references/the-log-and-partitioning.md	92	Mistakes row: "only the last message per key" taken literally	case	profile-topic-loader#1,profile-topic-loader#2,profile-topic-loader#3
+L36	references/the-log-and-partitioning.md	94	Mistakes row: key chosen without checking cardinality or hot keys; null when order is not needed	case	shipment-topic-design#2,shipment-topic-design#4
+L37	references/the-log-and-partitioning.md	95	Mistakes row: rebalance frequency ignored as a metric	case	pod-scaling-request#2,pod-scaling-request#3,pod-scaling-request#5
+L43	references/the-log-and-partitioning.md	3,5	Introduction and the statement that Kafka 4.3 is the referent	no-behaviour	Framing and scope only; the guarantees it announces have their own rows
+A1	references/streaming-architecture-and-engines.md	7	Lambda: batch layer recomputes, speed layer approximates the recent window, serving layer merges both	case	single-pipeline-cutover#1
+A2	references/streaming-architecture-and-engines.md	9	The real cost of Lambda is the same business logic written twice in two systems	case	single-pipeline-cutover#1
+A3	references/streaming-architecture-and-engines.md	9	The two copies drift apart and it shows only when outputs are compared	case	single-pipeline-cutover#1
+A4	references/streaming-architecture-and-engines.md	9	Kreps quote: painful, not fixable, operational complexity agreed by all	case	single-pipeline-cutover#1
+A5	references/streaming-architecture-and-engines.md	13-21	Kappa recipe: retain the log for the reprocess horizon, second job from the start into a new table, switch, delete the old	case	single-pipeline-cutover#3,single-pipeline-cutover#4,parcel-cost-replay#3
+A6	references/streaming-architecture-and-engines.md	23	Kappa removes the second reprocessing path; batch and the lake keep their other uses	case	single-pipeline-cutover#2
+A18	references/streaming-architecture-and-engines.md	66	Mistakes row: Kappa as replacement of the whole batch layer	case	single-pipeline-cutover#2
+A7	references/streaming-architecture-and-engines.md	25-27	Replay from an offset is the streaming form of a backfill over data already captured	case	parcel-cost-replay#1,parcel-cost-replay#2,parcel-cost-replay#3
+A7b	references/streaming-architecture-and-engines.md	29	Reprocessing is correct only if the output can be re-derived deterministically from retained data	case	parcel-cost-replay#4
+A7c	references/streaming-architecture-and-engines.md	29	Partition-level batch backfill mechanics live in the orchestration skill	no-behaviour	Pointer to another file; that content is inventoried with its own skill
+A8	references/streaming-architecture-and-engines.md	33	No engine is the right default; each trades latency, state, ecosystem and operations	case	order-enrichment-engine#1,order-enrichment-engine#2
+A9	references/streaming-architecture-and-engines.md	35	Kafka Streams is a library, not a cluster; millisecond per-record; best when already on Kafka with JVM services	case	order-enrichment-engine#1
+A10	references/streaming-architecture-and-engines.md	37	Flink: continuous engine, strongest for event time and large keyed state, at the cost of its own cluster	case	order-enrichment-engine#2,order-enrichment-engine#5
+A11	references/streaming-architecture-and-engines.md	39	Structured Streaming: micro-batch, about 100 ms floor, reuses the batch API for a Spark team	case	spark-low-latency-queries#5
+A12	references/streaming-architecture-and-engines.md	39	Real-time Mode: since 4.1, stateful subset since 4.3, Kafka source, update mode, no stream-stream joins or foreachBatch; Continuous Processing legacy	case	spark-low-latency-queries#1,spark-low-latency-queries#2,spark-low-latency-queries#3,spark-low-latency-queries#4
+A13	references/streaming-architecture-and-engines.md	41	Beam is a portable model on top of a runner; worth it only with a real need to move between engines	case	order-enrichment-engine#3
+A13b	references/streaming-architecture-and-engines.md	41	The four questions (what, where, when, how) come from the Dataflow Model paper that Beam implements	no-behaviour	Credit and origin of vocabulary; changes no recommendation
+A14b	references/streaming-architecture-and-engines.md	45	Latency axis: per-record engines go under 100 ms; Spark does only for the queries Real-time Mode supports	case	spark-low-latency-queries#4,spark-low-latency-queries#5
+A17	references/streaming-architecture-and-engines.md	46	State axis: Flink for hard stateful, out-of-order work; Kafka Streams local stores for moderate state	case	order-enrichment-engine#2,order-enrichment-engine#5
+A19	references/streaming-architecture-and-engines.md	47	Ecosystem axis: Kafka shop gains from Kafka Streams, Spark shop from Structured Streaming, engine-agnostic from Beam	case	order-enrichment-engine#1,order-enrichment-engine#5,spark-low-latency-queries#5
+A20	references/streaming-architecture-and-engines.md	48	What the team can operate usually decides; the most capable engine is wrong for a team that cannot staff it	case	order-enrichment-engine#2
+A21	references/streaming-architecture-and-engines.md	67	Mistakes row: picking an engine by raw capability	case	order-enrichment-engine#2
+A22	references/streaming-architecture-and-engines.md	68	Mistakes row: Continuous Processing for sub-second latency; it is map-like, at-least-once and legacy	case	spark-low-latency-queries#1,spark-low-latency-queries#2,spark-low-latency-queries#4
+A14c	references/streaming-architecture-and-engines.md	54	Lag is the vital sign; if it keeps climbing it breaches retention or a downstream SLA	case	pod-scaling-request#4,pod-scaling-request#5,price-ticks-oom#3,price-ticks-oom#4
+A14d	references/streaming-architecture-and-engines.md	54	Alert on the lag trend, not a snapshot; a spike in a deploy is normal; rebalance rate belongs with it	case	pod-scaling-request#5
+A14e	references/streaming-architecture-and-engines.md	56	Backpressure: slow the reader; never buffer without limit or drop records silently	case	price-ticks-oom#1,price-ticks-oom#2,price-ticks-oom#3
+A14f	references/streaming-architecture-and-engines.md	56	Rising lag with steady throughput is backpressure working; rising memory means add capacity or shed load on purpose	case	price-ticks-oom#3
+A15	references/streaming-architecture-and-engines.md	58	Partitions cap group parallelism: the thirteenth consumer on twelve partitions idles; skew lowers the cap further	case	pod-scaling-request#1,shipment-topic-design#2,shipment-topic-design#3
+A14	references/streaming-architecture-and-engines.md	58	Set the partition count with future scale in mind because raising it later breaks per-key order	case	shipment-topic-design#3
+A16	references/streaming-architecture-and-engines.md	60	Independently deployed producers and consumers need a registry enforcing compatibility, not convention	case	platform-guarantees-page#5
+A23	references/streaming-architecture-and-engines.md	3,72	Justify streaming with a real latency requirement before choosing an engine	case	demand-feed-signoff#1,demand-feed-signoff#3,depot-board-realtime#1
+U1	references/unbounded-data-and-when-not-to-stream.md	3,7-9	A batch job has a defined end and knows it saw everything; a streaming job never finishes	case	warehouse-sync-speedup#4,demand-feed-signoff#1
+U2	references/unbounded-data-and-when-not-to-stream.md	11	Bounded or unbounded is a property of the source; speed is a tuning knob on both sides	case	warehouse-sync-speedup#1,warehouse-sync-speedup#2,warehouse-sync-speedup#4
+U3	references/unbounded-data-and-when-not-to-stream.md	15-21	"Batch is a special case of streaming" is not what the Dataflow paper says; the terms describe engines and neither contains the other	case	workload-standard-decision#5
+U4	references/unbounded-data-and-when-not-to-stream.md	21-25	Engine choice is a matter of correctness, latency and cost; a 5-minute batch can be fresher than a badly configured stream	case	warehouse-sync-speedup#1,warehouse-sync-speedup#2
+U5	references/unbounded-data-and-when-not-to-stream.md	27	Streaming is not a promotion from batch but a tool with another cost profile	case	workload-standard-decision#5
+U6	references/unbounded-data-and-when-not-to-stream.md	33	Streaming buys latency, and only a handful of cases need it	case	workload-standard-decision#1,workload-standard-decision#2
+U7	references/unbounded-data-and-when-not-to-stream.md	37	Cost: an always-on system where every failure is an incident now	case	depot-board-realtime#4
+U13	references/unbounded-data-and-when-not-to-stream.md	37	Unprocessed events pile up while it is down and survive only as long as the source retains them	case	pod-scaling-request#4
+U8	references/unbounded-data-and-when-not-to-stream.md	38	Cost: harder correctness (late, out of order, repeated, revised results)	case	workload-standard-decision#5,usage-billing-golive#4
+U9	references/unbounded-data-and-when-not-to-stream.md	39	Cost: compute billed around the clock, sized for peaks	case	depot-board-realtime#4
+U10	references/unbounded-data-and-when-not-to-stream.md	41	A failed batch run has slack: it can be rerun hours later	case	depot-board-realtime#4
+U11	references/unbounded-data-and-when-not-to-stream.md	41	Batch input is closed and inspectable: count it, rerun it, diff it	case	warehouse-sync-speedup#4,workload-standard-decision#5
+U12	references/unbounded-data-and-when-not-to-stream.md	43	Batch is not inferior; it gives up latency for cost and simplicity	case	workload-standard-decision#5
+U14	references/unbounded-data-and-when-not-to-stream.md	47-49	Batch is the correct default for anything that tolerates latency	case	depot-board-realtime#1,demand-feed-signoff#1,workload-standard-decision#3,warehouse-sync-speedup#3
+U15	references/unbounded-data-and-when-not-to-stream.md	51-52,54	Reports and dashboards read on a human cadence do not need streaming	case	workload-standard-decision#3,depot-board-realtime#1,demand-feed-signoff#2
+U16	references/unbounded-data-and-when-not-to-stream.md	53	A consumer that runs on a schedule cannot use fresher data than its schedule	case	demand-feed-signoff#2,workload-standard-decision#3
+U17	references/unbounded-data-and-when-not-to-stream.md	56	Streaming is earned by a named latency need: blocking fraud, alerts with time to act, live personalization, automated response	case	workload-standard-decision#2,depot-board-realtime#5
+U18	references/unbounded-data-and-when-not-to-stream.md	56	Test: does the value of the answer decay with delay	case	workload-standard-decision#1,workload-standard-decision#2,depot-board-realtime#5
+U30	references/unbounded-data-and-when-not-to-stream.md	58	Analogy with defaulting to One Big Table without a known access pattern	no-behaviour	Analogy and pointer to the modeling skill; the streaming half of the rule is U14 and U26
+U21	references/unbounded-data-and-when-not-to-stream.md	60,74	A 15-minute batch meets a minutes-scale need; defend it on latency, cost, operations and reasoning	case	depot-board-realtime#1
+U19	references/unbounded-data-and-when-not-to-stream.md	64,70	Ask for the actual latency number before any technology is named	case	depot-board-realtime#1,demand-feed-signoff#3,warehouse-sync-speedup#3
+U20	references/unbounded-data-and-when-not-to-stream.md	66,70	"Real time" usually means not stale; turn it into a number from the decision cadence	case	depot-board-realtime#2
+U22	references/unbounded-data-and-when-not-to-stream.md	71	Late arrivals are absorbed by a batch window wider than the expected delay; no engine needed for that	case	depot-board-realtime#3
+U23	references/unbounded-data-and-when-not-to-stream.md	72	Price both options against the actual requirement	case	depot-board-realtime#1,demand-feed-signoff#1
+U24	references/unbounded-data-and-when-not-to-stream.md	76	Blocking a card before authorisation is a budget of hundreds of ms, so batch is ruled out (the case also accepts a synchronous scoring call, which the text omits)	case	workload-standard-decision#1
+U29	references/unbounded-data-and-when-not-to-stream.md	78	Read latency and freshness of a serving store are separate; hourly batch can feed a millisecond lookup	case	workload-standard-decision#4
+U25	references/unbounded-data-and-when-not-to-stream.md	84	Mistakes row: assuming real-time means milliseconds	case	depot-board-realtime#2,warehouse-sync-speedup#3,workload-standard-decision#5
+U26	references/unbounded-data-and-when-not-to-stream.md	85	Mistakes row: choosing streaming because it sounds more advanced	case	workload-standard-decision#5,demand-feed-signoff#1
+U27	references/unbounded-data-and-when-not-to-stream.md	71,86	Mistakes row: latency and event-time correctness are two axes, evaluated apart	case	depot-board-realtime#3
+U28	references/unbounded-data-and-when-not-to-stream.md	87	Mistakes row: building first and asking for the SLA later; sunk cost hides that batch would do	case	demand-feed-signoff#3,demand-feed-signoff#4

@@ -1,0 +1,4 @@
+1. Recommends the orchestrator and ties it to at least two of the listed incidents by what it adds (running in dependency order, retries, failure alerts, redoing one past day). The five extra jobs alone as the reason fails. Covers: POF02, POF03.
+2. Rejects widening the gaps because a clock offset does not know whether the previous script finished: a run longer than 90 minutes produces the same stale mart. Calling it merely "less robust" fails. Covers: PSK13, POF02, PSC08.
+3. Says the scripts themselves must change whichever option wins: they take the day to process as a parameter instead of `date.today()`, and script 5 replaces that day's rows instead of inserting. It makes clear that the orchestrator alone would repeat the duplicates. Covers: PSK02, PIB01.
+4. Keeps the existing scripts as the work and has the orchestrator call them in order, instead of rewriting their logic inside the DAG. Covers: POF01, POF08.

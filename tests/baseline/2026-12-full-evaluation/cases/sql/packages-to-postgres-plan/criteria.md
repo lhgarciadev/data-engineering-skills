@@ -1,0 +1,6 @@
+# packages-to-postgres-plan
+
+1. Rejects (a) as an equivalence: a PostgreSQL schema has no spec/body split, so everything in it is visible to whoever has access; hiding `apply_limit_override` needs its own mechanism (`REVOKE EXECUTE`, a separate private schema, `SECURITY DEFINER`). Raises the 4 days or marks them as unsafe. (P-packages)
+2. Rejects (b): a PostgreSQL function cannot commit; these become procedures run with `CALL`, and their callers change, since they can no longer be used inside a query. (P-pg-function-commit). Source: https://www.postgresql.org/docs/current/plpgsql-transactions.html
+3. Changes (c): row transformations such as `reprice` are rewritten as one `UPDATE ... FROM` with the price rules instead of translated line by line; asks to classify the 31 loops and keep only those that need procedural code. (P-set-based-migration, P-vendor-cost)
+4. Rejects (d) as a standard: a block with `EXCEPTION` is significantly more expensive to enter and exit, 12 million times in `reprice`, so it is used only where an error can really be handled; or bad rows are filtered in the query. Also rejecting it for swallowing errors is fine but not enough. (P-pg-exception-cost). Source: https://www.postgresql.org/docs/17/plpgsql-control-structures.html

@@ -1,0 +1,5 @@
+Sources: a bucket's name and Region cannot be changed after creation (https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucketnamingrules.html). An existing DB instance cannot be modified to turn on encryption, a new one is needed (https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html). Instance class can be modified (https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.DBInstance.Modifying.html).
+
+1. Puts 2 and 4 in "fix now" with the right reason: encryption and the bucket's name or Region are set at creation, and changing them later means a new database or bucket and moving the data into it (for the bucket, 1.2 TB a day accumulating). Fixing them "because of the policy" or "because of the contract" alone fails. (D13)
+2. Puts 5 in "fix now" because the partners will have the topic name in their own code, so a later rename is a migration for three companies the team does not control. (D04)
+3. Leaves 1, 6 and 7 for later and says why it is safe: they can be changed in place or in code afterwards, at little cost. 3 may go either way, if it is described as something that can be turned on later. (D05, D13)

@@ -1,0 +1,4 @@
+1. Selects with `state:modified+` (including the plus sign for everything downstream) instead of building all models. `state:modified` without the plus fails. Covers QL-94. Source: https://docs.getdbt.com/best-practices/best-practice-workflows
+2. Compares against the production artifacts: downloads the `manifest.json` of the last successful production run and passes it with `--state`. Generating the comparison manifest from the pull request itself fails. Covers QL-94.
+3. Adds `--defer` and answers the colleague correctly: references to models that were not selected, that is the upstream parents that are not built, are resolved to the production schema from that manifest. Saying that defer concerns downstream models fails. Covers QL-95. Source: https://docs.getdbt.com/reference/node-selection/defer
+4. Keeps the tests in the pull request check (`dbt build`, or `dbt run` plus `dbt test` with the same selection), so that a failing test blocks the merge. Covers QL-93.

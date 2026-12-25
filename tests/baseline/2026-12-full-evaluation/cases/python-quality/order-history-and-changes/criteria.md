@@ -1,0 +1,5 @@
+1. Loads the history with `POST /exports` instead of paging, and shows why with the numbers: 90 million rows at 250 per page and 2 requests per second is 360,000 calls, about 50 hours, and more workers do not help because the limit is per account. Covers PY-103.
+2. Chooses scheduled polling (hourly or so, about 160 pages a day) for the changes and rejects webhooks for now, because the fastest consumer refreshes hourly. A balanced comparison without a choice fails. Covers PY-104.
+3. Pages with `cursor`, not `offset`, because orders change while paging and rows are then skipped or repeated. Covers PY-082, PY-083.
+4. Adds a way to catch deleted orders under polling, for example a periodic full export compared with the warehouse, since the list endpoint never returns them. Covers PY-096.
+5. States what webhooks would really cost: a public receiver (six weeks of review, signature checks) and handling of repeated deliveries by event id, or says what new latency need would justify them. Covers PY-102.

@@ -1,0 +1,4 @@
+1. Uses `functools.wraps` (or copies `__name__` by other means), so `STEPS` still holds `load_orders` and `read_invoices` rather than both under the wrapper's name. Covers PY-058.
+2. The retry takes effect for `read_invoices`: the answer accounts for the fact that calling a generator function runs none of its body, and retries the page call or the whole consumption. Putting a plain call-and-return wrapper on `read_invoices` fails, because the error is raised later, during iteration. Covers PY-056.
+3. The wait grows between attempts, and after the last attempt the original exception is raised rather than swallowed or replaced by `None`. Covers PY-057.
+4. `retry` is called with its parameters (`@retry(attempts=..., wait=...)`), and the wrapper accepts any positional and keyword arguments, so `full=True` still works, and returns the function's result. Covers PY-060, PY-061.

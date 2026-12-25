@@ -1,0 +1,3 @@
+1. Goes from page to page with the `rel="next"` address of the `Link` header (`resp.links["next"]["url"]` or an equivalent parser) and does not build page numbers, offsets or tokens itself. Covers PY-085, PY-084. Source: https://www.rfc-editor.org/rfc/rfc8288 and https://requests.readthedocs.io/en/latest/user/advanced/#link-headers
+2. Ends only when there is no `rel="next"`. Stopping at a page that is empty or shorter than `per_page` fails, because the reference says that short pages occur in the middle. Covers PY-086.
+3. Yields findings one by one or page by page (for example `yield from resp.json()`) and hands the generator to `load`, without collecting the 3 million findings in a list. Covers PY-114, PY-087.

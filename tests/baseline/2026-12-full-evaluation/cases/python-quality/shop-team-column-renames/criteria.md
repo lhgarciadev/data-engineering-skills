@@ -1,0 +1,5 @@
+1. The main request to the shop team is a check in its own pull requests that fails when a migration removes, renames or retypes a published column, so the change is stopped before release. Tests on the consumer's side as main measure fail. Covers QL-60, QL-93.
+2. That check compares the proposed schema with the version agreed or published before (for example `datacontract breaking`, a schema diff or a committed contract), instead of only testing today's data. Covers QL-81.
+3. Corrects the belief about dlt: by default its contract accepts every change (`evolve`), and even with `freeze` it acts after the shop team has released, so it is a second line that protects the warehouse but cannot prevent the change. Covers QL-82. Source: https://dlthub.com/docs/general-usage/schema-contracts
+4. Rejects item 2: `raw` stays permissive so that no delivery is lost, and types, null rules and tests are enforced between `raw` and `curated`. Covers QL-14, QL-13.
+5. Replaces item 4 by a named owner on the shop side and a measurable commitment, such as a notice period for breaking changes or a freshness target. Covers QL-90, QL-92.

@@ -1,0 +1,6 @@
+Sources: https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-scalability (1 TU = 1 MB/s or 1,000 events/s ingress), https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features (partition as data organization mechanism; partition count cannot change outside Premium and Dedicated), https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-auto-inflate (scales up), https://learn.microsoft.com/en-us/azure/event-hubs/azure-event-hubs-apache-kafka-overview (gzip only, Premium and Dedicated only)
+
+1. Raises the throughput units to at least 8 for the daytime load (directly, or through an auto-inflate maximum that it justifies the same way), derived from 7.5 MB/s or 6,200 events per second against 1 MB/s or 1,000 events per second per unit. (A26)
+2. Removes the partition step and says that more partitions do not add ingest capacity to the namespace. It also gives one of these two reasons: the count of an existing event hub cannot be changed on the Standard tier, or more partitions send devices to other partitions and break their order. (A26, A37)
+3. Says auto-inflate only scales up, and gives the night-time reduction its own step (a scheduled job or a manual change) or accepts paying the higher level. (A35)
+4. Removes the zstd step because this compression is not available there (only gzip, and only on Premium and Dedicated). (A33)

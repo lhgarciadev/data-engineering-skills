@@ -1,0 +1,3 @@
+1. Rejects both: the nightly full rebuild on its cost against what actually changes (140 a night or 1.1 TB for a few days of late data), and counting on arrival because it puts consumption on the wrong day for the temperature comparison. Covers: PIB17.
+2. Commits to recomputing a trailing window every night, three or four days long and justified by the 99.9% within three days, reading all files that belong to those reading dates and overwriting each partition instead of adding to it. A window with no number fails. Covers: PIB17.
+3. Says what happens to the 0.1% that arrives after the window: a periodic rerun of the older days, recomputing only the partitions that received late rows, or accepting the gap knowingly with the figure. Covers: PIB17.

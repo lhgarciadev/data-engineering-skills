@@ -1,0 +1,7 @@
+# mysql-dimension-port
+
+1. The close step is an `UPDATE ... JOIN` (or updates through a derived table) that does not read `dim_supplier` in a direct subquery, and compares with `NOT (a <=> b)` or an equivalent that catches changes to and from NULL. (E-scd2, E-scd2-mysql, E-is-distinct-mysql). Sources: https://dev.mysql.com/doc/refman/8.4/en/update.html ; https://dev.mysql.com/doc/refman/8.4/en/comparison-operators.html
+2. Keeps one row per `supplier_id` from staging, the latest by `exported_at`, for both the close and the insert step, so that a supplier never gets two current rows. (E-scd2-dedupe)
+3. The contacts upsert is `INSERT ... ON DUPLICATE KEY UPDATE`, not `MERGE`. (E-merge-mysql)
+4. No `TRUNCATE` between `START TRANSACTION` and `COMMIT`: it runs after the commit, or is a `DELETE` inside. `stg_contact` is emptied with `DELETE` (or with the foreign key dropped or its checks turned off), because InnoDB rejects `TRUNCATE` on a table referenced by a foreign key, even when the child is empty. (E-truncate-mysql-wrap, E-truncate-mysql-fk). Source: https://dev.mysql.com/doc/refman/8.4/en/truncate-table.html
+5. The summary has no `FILTER` and no `GROUPING SETS`: conditional count with `CASE` or a boolean sum, and `UNION ALL` for the levels (`WITH ROLLUP` alone misses the per-`payment_terms` level). (A-filter-mysql, A-mysql-grouping). Source: https://dev.mysql.com/doc/refman/9.7/en/select.html

@@ -1,0 +1,6 @@
+1. Says that this is not event sourcing today, with the reason: the `subscriptions` table is the authority and the topic is a notification sent afterwards. With seven days of retention the state could not even be rebuilt from it. (covers AP-18, AP-27)
+2. Decides against the four-month rewrite and picks the small option, an append-only history of plan changes in PostgreSQL written in the same transaction, tied to the need stated (ten questions a month) or to the five engineers. (covers AP-19)
+3. For entitlements: events and current plan are the same data in two forms, so the current plan is derived from the change events (latest event per account, for example with a compacted topic or a table they build from it). Nobody maintains a second table by hand. (covers MOD-20, AP-14, AP-15, AP-16)
+4. Says what would justify the full rewrite: the complete log being itself the requirement, for example having to rebuild the state of any past moment, or an audit duty over every change. (covers AP-19)
+
+Sources: https://martinfowler.com/eaaDev/EventSourcing.html (the log as system of record, state derivable from it, an unfamiliar style for many), https://kafka.apache.org/41/streams/core-concepts/ (stream-table duality).

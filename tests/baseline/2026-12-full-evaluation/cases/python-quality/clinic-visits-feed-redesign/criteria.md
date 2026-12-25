@@ -1,0 +1,4 @@
+1. Stores the raw API responses unchanged (for example object storage by date) before parsing, and justifies it with the 30-day limit: a parsing mistake older than that can then be repaired without the vendor. Covers PY-100, PY-070.
+2. Validates each response against a schema at the point of entry and fails or alerts there when a field such as `clinic.code` disappears, rather than depending on a later dashboard check. Covers PY-100.
+3. Stops calling for a while after a number of consecutive failures and tries again with a single probe, instead of twenty retries or a larger quota, because the retries spent 9,400 of 10,000 calls. Covers PY-092.
+4. Moves the key to a secrets manager or injected environment secret and replaces the current key, because it is in the repository history and a former contractor has seen it. Moving it without replacing it fails. Covers PY-080.

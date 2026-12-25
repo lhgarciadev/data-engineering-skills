@@ -1,0 +1,7 @@
+Sources: federation is configured on a user-assigned managed identity or an app registration (https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation). Arc-enabled servers have a system-assigned managed identity by default (https://learn.microsoft.com/en-us/azure/azure-arc/servers/managed-identity-authentication; user-assigned is in preview there). Managed identities are the platform's to rotate (https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview).
+
+1. GitHub Actions signs in with OIDC federation and no client secret, and the federated credential sits on a user-assigned managed identity or an app registration. (N12, E15)
+2. Rejects adding the GitHub trust to `adf-tide`'s identity because a system-assigned identity cannot hold a federated credential. Rejecting it only because identities should be separate fails. (N12)
+3. Corrects "only work in Azure" for `gauge-srv-01`: onboarded to Azure Arc, the server gets a managed identity and uploads to `tidelake` with it, with no secret in `config.ini`. (N13)
+4. The rotation table has only the SFTP password for people to rotate. The managed identities (and the federation) have no credential that the team handles, as Azure rotates it. (N07)
+5. The SFTP password goes to Key Vault and the script reads it at run time with the server's identity, not from the configuration file. (E16)

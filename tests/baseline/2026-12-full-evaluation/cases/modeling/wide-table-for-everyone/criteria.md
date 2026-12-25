@@ -1,0 +1,7 @@
+1. Does not replace the star. It stays the base for the 45 analysts, and the reason is that their questions keep changing (new attributes, second facts). (covers MOD-18, MOD-27, LH-15, LH-19)
+2. Allows a wide table only where the question is fixed, the operations dashboard, and builds it from the star. (covers MOD-18, LH-09, LH-10, LH-15, LH-16)
+3. Names the cost of the renames with the given figures: 200 product rows a week in the star, against rewriting every order line of those products (roughly 10 million rows a week, or "about 53,000 lines per product") in the wide table. (covers LH-12)
+4. Corrects "compresses to nothing": compression softens the repetition, but the wide copy still takes noticeably more storage or has to be measured. Neither ignores it nor makes it the main reason. (covers LH-02, LH-11)
+5. Corrects the claim about machine learning: Databricks documents separate feature tables that are joined for training with `FeatureLookup` (or feature lookups by key), so data science gets several feature tables per customer and not `sales_wide`. (covers LH-14, LH-18)
+
+Sources: https://docs.databricks.com/aws/en/machine-learning/feature-store/train-models-with-feature-store (FeatureLookup, several tables joined at training), https://www.fivetran.com/blog/star-schema-vs-obt (29,778 MB fact against 60,250 MB wide table on Redshift, without tuned column encoding, so an upper bound). Columnar compression is general knowledge.

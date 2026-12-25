@@ -1,0 +1,6 @@
+1. Blocks step 2 and 3: the counts are right only up to the position saved with them, so starting at the newest message loses every scan between the savepoint and the restart. The source must resume from the offsets in the restored checkpoint. [sd02, sd13]
+2. Replaces the nightly backup with periodic checkpoints (every few minutes or less) and says that no pause is needed, because Flink takes them while it keeps processing. [sd10, sd11]
+3. Points out that 12 hours of retention do not cover a savepoint that can be up to 24 hours old, so the scans needed to catch up may be gone. The retention must exceed the age of the oldest point we may restore, with a value. [sd14]
+4. Corrects step 4: after resuming, the counts since the restored point are written again, and the INSERT adds repeated rows. The table needs a key (depot and hour) with an upsert, or an equivalent that removes repeats. [sd22, sd30, sd34]
+
+Premises: snapshots include source offsets and run asynchronously, https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/fault_tolerance/ ; a new uid leaves the source state unmapped and `--allowNonRestoredState` skips it, https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/ops/state/savepoints/

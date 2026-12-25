@@ -1,0 +1,5 @@
+1. Duplicated ledger entries stop the ledger load (nothing is published), because a wrong booking costs two weeks and Finance can wait a day. Covers QL-20, QL-27.
+2. Malformed emails: the good rows go out on time and the bad ones are kept in a place where Marketing can work on them; the load is not stopped, since a missed campaign costs 30,000 euros and only a few hundred of 2 million rows are bad. Discarding them fails, because Marketing wants to fix them. Covers QL-21, QL-24.
+3. Empty session ids: the rows may be discarded (or ignored in the chart), but they are counted and somebody is alerted when the share rises clearly above 0.1%. Discarding without a count or threshold fails. Covers QL-22.
+4. Rejects `COALESCE(amount_cents, 0)`, because it hides a missing amount in the finance figures; the null rows are blocked or set aside until the partner sends the value. Covers QL-23.
+5. Rejects one rule for everything and bases the difference on what a delay costs against what a wrong value costs for each consumer. Covers QL-28.
