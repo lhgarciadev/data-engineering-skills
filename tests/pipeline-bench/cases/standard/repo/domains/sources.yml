@@ -1,0 +1,6 @@
+version: 2
+sources:
+  - name: landing
+    tables:
+      - name: shipping__tms_shipments
+      - name: customers__crm_accounts

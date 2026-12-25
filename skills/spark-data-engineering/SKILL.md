@@ -13,7 +13,7 @@ Each gate below applies when its trigger matches the task. Pass every gate that 
 
 Distribution charges a cluster tax on every run: JVM startup, task scheduling, serialization, and shuffle traffic over the network. The tax is earned back only when the data exceeds one machine. Two checks decide it:
 
-- Does the input fit one machine's envelope: memory for Polars, memory plus spill disk for DuckDB? DuckDB spills large aggregations, joins and sorts to disk by default; Polars runs in memory unless its streaming engine is requested.
+- Does the input fit one machine's envelope: memory plus spill disk for DuckDB and for Polars 2.2 or later, memory for older Polars? DuckDB spills large aggregations, joins and sorts to disk by default. For Polars it depends on the version: lazy queries use the streaming engine by default since 2.0.0, and larger-than-memory sorts spill since that version, group-bys since 2.1.0 and joins since 2.2.0. Before 2.0.0 they run in memory unless the streaming engine is requested.
 - Is the job a scan, filter, aggregation or join, the shape a single-node engine expresses directly?
 
 Two yeses mean the cluster is optional for this job. Decide from the input size the task gives; when it gives none, name the size above which you would want the cluster. Then ship what was asked: a team that runs everything on Spark may still want one more Spark job, and that is their call once they have heard it.

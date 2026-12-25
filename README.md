@@ -26,7 +26,7 @@ done
 
 | Skill | Covers |
 |---|---|
-| `data-engineering` | Orchestrator — routes a cross-domain task to the relevant skill(s) below, prunes what comes back by cost of reversal, and synthesizes; also the entry point for judging whether a design is larger than its requirements justify |
+| `data-engineering` | Orchestrator — routes a cross-domain task to the relevant skill(s) below, prunes what comes back by cost of reversal, and synthesizes; reads the standard the project already follows first, delivers inside it, and keeps improvements as separate proposals; also the entry point for judging whether a design is larger than its requirements justify |
 | `python-data-engineering` | Gates for ingestion code: build vs buy before an extractor for a new source system, full reload vs watermark for each table, watermark state that outlives the run, stopping at startup when a renamed pipeline finds no watermark, and a timeout on every HTTP request added |
 | `spark-data-engineering` | Gates for Spark jobs: whether the input needs a cluster at all before another Spark job is written, and Adaptive Query Execution's skew-join handling before a join is salted by hand |
 | `project-structure-data-engineering` | Gate for a data job's `pyproject.toml`: `requires-python` bounded to the minor version the deployment runtime ships |

@@ -1,0 +1,16 @@
+[project]
+name = "pipeline-bench"
+version = "0.1.0"
+description = "Builds a pipeline with an agent, runs it, and checks what it left in the warehouse."
+requires-python = ">=3.12,<3.13"
+dependencies = ["psycopg[binary]>=3.2,<4"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

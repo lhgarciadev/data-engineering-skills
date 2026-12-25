@@ -18,6 +18,6 @@ A job runs on one interpreter: the one its image or service ships. An open floor
 requires-python = ">=3.10,<3.11"
 ```
 
-`==3.10.*` is equivalent. An open floor is right for a library meant to run anywhere, so a library's `pyproject.toml` used as the template carries the wrong value for the job that copies it. When the task does not say which Python the runtime ships, state the version you assumed next to the bound.
+`==3.10.*` is equivalent. The packaging guide advises thinking twice before an upper bound here. That advice protects packages other projects install; a job deployed to one fixed runtime has no such consumers, so the bound only states a fact. An open floor is right for a library meant to run anywhere, so a library's `pyproject.toml` used as the template carries the wrong value for the job that copies it. When the task does not say which Python the runtime ships, state the version you assumed next to the bound.
 
 **Done when:** the delivered `requires-python` has a floor and a ceiling on the runtime's minor version, and the answer says which runtime version it was taken from.
