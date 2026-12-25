@@ -1,6 +1,6 @@
 # Especificación de diseño · del requisito al pipeline funcionando
 
-**Fecha:** 2026-12-25 · **Versión:** 1.0 · **Estado:** aprobada por Leonardo García el 2026-12-25
+**Fecha:** 2026-12-25 · **Versión:** 1.1 · **Estado:** aprobada por Leonardo García el 2026-12-25
 **Responsable y evaluador:** Leonardo H. García Díaz
 **Extiende a:** `2026-12-14-dataforge-v2-compuertas-design.md`, cuyas reglas de entrada (§4) y convenciones de forma (§5.3) siguen vigentes.
 **Plan asociado:** `docs/superpowers/plans/2026-12-25-pipeline-bench-piloto.md`, que cubre las etapas 1 a 3 del §6.
@@ -114,10 +114,10 @@ Los otros dos casos se especifican con este mismo detalle después del piloto.
 **[decidido]** Ninguna prueba puede saturar la máquina. El 14-dic quedó registrado que ya se quedó sin memoria con varias corridas en paralelo.
 
 - Una corrida a la vez, sin subagentes en paralelo.
-- Topes por caso, sumando todos sus contenedores: 4 CPU y 6 GB de memoria, sin swap adicional.
+- Topes por caso, sumando todos sus contenedores: 4 CPU y 4 GB de memoria, sin swap adicional. *(1.1: eran 6 GB. WSL tiene 10 GB asignados y el equipo 15,8, así que el umbral anterior de 12 GB disponibles nunca se cumplía.)*
 - Miles de filas, no millones. Se mide corrección, no rendimiento.
 - 45 minutos como máximo por corrida.
-- No arranca con menos de 12 GB de memoria disponible o 20 GB de disco libre.
+- No arranca con menos de 6 GB de memoria disponible o 20 GB de disco libre.
 - La limpieza toca solo los recursos con la etiqueta del banco. Nunca un `docker prune` general.
 
 ## 8. Forma de la ampliación
@@ -140,6 +140,6 @@ Confirmados: los valores de AQE en Spark 4.3.0, incluido el manejo de sesgo en s
 
 ## 10. Por confirmar
 
-- En qué versión de Polars cambió el motor por defecto, y si ese motor usa disco.
+- ~~En qué versión de Polars cambió el motor por defecto, y si ese motor usa disco.~~ Resuelto: `auto` pasó a streaming en la [2.0.0](https://docs.pola.rs/releases/upgrade/2/). Desde esa versión escribe a disco por defecto (#29741); los group-by más grandes que la memoria llegaron en la 2.1.0 (#29911) y los joins en la 2.2.0 (#30679).
 - El texto de Kafka sobre garantías de entrega, que no se pudo leer. Hace falta antes de especificar el caso de sensores.
 - El costo real de una corrida de construcción. No hay base para estimarlo.

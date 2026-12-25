@@ -15,8 +15,9 @@
 ## Global Constraints
 
 - Una corrida a la vez, sin subagentes en paralelo.
-- Topes que suman 4 CPU y 6 GB: caja 2.5 CPU / 4 GB, PostgreSQL 1 CPU / 1.5 GB, API 0.5 CPU / 512 MB. `--memory-swap` igual a `--memory`, `--pids-limit 512`, `--log-opt max-size=10m`.
-- No arranca con menos de 12 GB en `MemAvailable` o 20 GB de disco libre.
+- Topes que suman 4 CPU y 4 GB: caja 2.5 CPU / 2.5 GB, PostgreSQL 1 CPU / 1 GB, API 0.5 CPU / 512 MB. `--memory-swap` igual a `--memory`, `--pids-limit 512`, `--log-opt max-size=10m`.
+- Docker en WSL sin systemd ignora `--memory-swap`. El arnés lee `memory.swap.current` de sus contenedores y mata el de la caja si la suma pasa de 256 MB; se reporta como error del entorno, no como fallo del agente.
+- No arranca con menos de 6 GB en `MemAvailable` o 20 GB de disco libre.
 - 45 minutos por corrida del agente, 45 por comprobación completa y 120 segundos por llamada a `./run`.
 - Todo contenedor, red y volumen lleva la etiqueta `dataforge-bench=1`. La limpieza filtra por ella. Prohibido `docker prune`.
 - Nunca se monta el socket de Docker, el home del usuario ni `tests/` en la caja del agente.
@@ -101,23 +102,29 @@ git commit -m "fix(spark,project-structure): actualizar el motor de Polars y exp
   - `limits.LIMITS: dict[str, Limit]`, claves `toolbox`, `postgres`, `source`; `Limit(cpus: float, memory_mb: int)`
   - `limits.preflight(mem_available_mb: int, disk_free_mb: int) -> None`, lanza `NotEnoughResources`
   - `stack.Stack(case_dir: Path, admin: bool, seed: int)`, context manager con `database_url: str`, `source_url: str`, `reset() -> None`
-  - `Stack.exec(workspace: Path, command: list[str], timeout_s: int, env: dict[str, str]) -> Result`; `Result(exit_code: int, stdout: str, stderr: str, timed_out: bool)`
+  - `Stack.exec(workspace: Path, command: list[str], timeout_s: int, env: dict[str, str]) -> Result`; `Result(exit_code: int, stdout: str, stderr: str, timed_out: bool, out_of_memory: bool)`
 
 - [ ] **Step 1: Escribir las pruebas que fallan**
 
 ```python
 def test_limits_fit_budget():
     assert sum(l.cpus for l in LIMITS.values()) <= 4
-    assert sum(l.memory_mb for l in LIMITS.values()) <= 6144
+    assert sum(l.memory_mb for l in LIMITS.values()) <= 4096
 
-@pytest.mark.parametrize("mem,disk", [(12_287, 50_000), (30_000, 20_479)])
+@pytest.mark.parametrize("mem,disk", [(6_143, 50_000), (30_000, 20_479)])
 def test_preflight_refuses(mem, disk):
     with pytest.raises(NotEnoughResources):
         preflight(mem, disk)
 
 def test_container_has_hard_limits(stack, tmp_path):
-    r = stack.exec(tmp_path, ["cat", "/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory.swap.max"], 30, {})
-    assert r.stdout.split() == [str(4096 * 1024 * 1024), "0"]
+    r = stack.exec(tmp_path, ["cat", "/sys/fs/cgroup/memory.max"], 30, {})
+    assert r.stdout.split() == [str(2560 * 1024 * 1024)]
+
+def test_swapping_container_is_killed(stack, tmp_path):
+    # reserva 4 GB, más que su tope de RAM
+    r = stack.exec(tmp_path, ["python", "-c", ALLOCATE_4_GB], 60, {})
+    assert r.out_of_memory
+    assert labelled_containers("toolbox") == []
 
 def test_timeout_kills_the_container(stack, tmp_path):
     assert stack.exec(tmp_path, ["sleep", "60"], 2, {}).timed_out
