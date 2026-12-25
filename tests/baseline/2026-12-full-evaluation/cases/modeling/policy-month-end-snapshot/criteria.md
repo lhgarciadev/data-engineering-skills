@@ -1,7 +1,0 @@
-1. For the first report: a helper table with one row per policy and snapshot date that stores, for each of the five satellites, the load date (and hash key) of the row valid on that date, so that the report joins the satellites with plain equality. (covers MOD-16, DV-32, DV-33)
-2. For the second report: a separate helper table that holds the hash keys of policy, agent and branch (across both links) per snapshot date, or with the valid relationship resolved. (covers MOD-16, DV-35)
-3. Tells the colleague that this is not the kind of table used for diagnoses: that one resolves several diagnoses for one claim with a group and a weight, while these only save joins. A design with a group key or a weight fails. (covers MOD-16, SC-34, SC-37, DV-36, DV-43)
-4. States that the helper tables are computed from the vault, can be dropped and rebuilt at any time, and are not part of the audited history. (covers DV-34)
-5. `dim_policy`'s key is computed from the policy key plus the snapshot or version date, and `fct_premium` computes the same expression without reading `dim_policy`. `dim_branch` uses `branch_hk` from the hub as it is. (covers MM-18, DV-24, DV-37, DV-39, DV-40)
-
-Sources: https://www.scalefree.com/blog/data-vault/insert-only-in-data-vault/ (PIT tables, equality joins), https://automate-dv.readthedocs.io/en/latest/tutorial/tut_bridges/ (bridges hold the keys of the hub and the links they span). Mart key hand-off: Linstedt & Olschimke, ch. 14.2, not readable online.

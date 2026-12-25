@@ -1,4 +1,0 @@
-1. Corrects the assumption: stopping the DAG only blocks what comes later. The table has already been replaced by the time the check runs, so nobody gets the last good data unless that is built as a separate mechanism. Covers QL-96, QL-97.
-2. Changes the order: build into a separate table or version, check it, and publish it (swap, view switch, clone) only if the check passes, so that the previous version stays in place. Covers QL-98.
-3. Decides differently for the two consumers: the dashboard keeps showing the previous version, while the bank file is not sent (or is held for a person to release), because old or wrong payouts cost money. The same rule for both fails. Covers QL-28.
-4. Makes the state visible: the dashboard shows the date of the data, and a named person or role is alerted when publication is blocked, so that an old version is not taken for a new one. Covers QL-90.

@@ -1,3 +1,0 @@
-1. Gets a result per row by calling `EvaluateDataQuality().process_rows(...)` and selecting `rowLevelOutcomes`, instead of the ruleset-level result of `apply`. An equivalent explicit split with Spark filters for the three rules also passes. Covers QL-25. Source: https://docs.aws.amazon.com/glue/latest/dg/tutorial-data-quality.html
-2. Writes to `curated` only the rows whose `DataQualityEvaluationResult` is `"Passed"` (or the equivalent condition). Failing the whole job on a bad row does not meet this. Covers QL-24. Same source.
-3. Writes the remaining rows to a separate path or table for the claims office, with the reason or the failed rules, instead of dropping them. Covers QL-21.

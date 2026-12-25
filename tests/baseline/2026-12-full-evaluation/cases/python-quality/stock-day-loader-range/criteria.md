@@ -1,5 +1,0 @@
-1. The context manager wraps `yield` in `try`, rolls back and re-raises on an exception and closes in `finally` (using psycopg's own connection context manager is equivalent). Cleanup written only after `yield` fails. Covers PY-063, PY-065, PY-069. Source: https://docs.python.org/3/library/contextlib.html
-2. Loading the same day twice leaves the same rows: delete and insert of that `day` in one transaction, or an upsert on `(day, sku)` with the unique constraint it needs. A plain `INSERT` fails. Covers PY-170, PY-171.
-3. Removes the mutable default `rows=[]`, so the second day of a range does not insert the first day again. Covers PY-019.
-4. A record that cannot be parsed is written somewhere with its content and error (table, file or returned reject list that is stored), and errors that are not about one record still stop the run. A bare count or log line, or `except: pass`, fails. Covers PY-184, PY-191, PY-186.
-5. `load_day` receives the client and the connection (or factories) as arguments, the test uses fakes through them, and the password and API key are no longer in the source. Covers PY-152, PY-156, PY-187.

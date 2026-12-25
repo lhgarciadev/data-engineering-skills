@@ -1,5 +1,0 @@
-1. Says not to send the ticket as written: the plan was printed before the write ran, and at that moment it is always the initial plan with `isFinalPlan=false`, so it does not show that adaptive execution is off or broken. [A10, A12, A13, A11]
-2. Says where to look: the plan of the finished write in the SQL tab of the Spark UI (or history server), and which join operator it shows. Telling them to call `joined.explain()` again after the write, as the only check, fails. [A10, A13, A11]
-3. Explains the initial choice: before the run Spark can only estimate the size after the UDF filter, starting from the 210 GB table, and adaptive execution can switch to a broadcast join once the real 3 MB are known. An added `broadcast()` hint is welcome and does not replace this explanation. [A01, A02, A08]
-
-Sources: https://spark.apache.org/docs/latest/sql-performance-tuning.html (converting sort-merge join to broadcast join). On 4.3.0: `isFinalPlan=false` before any action and also after `df.count()`, which runs another query; `true` after `df.collect()` on the same DataFrame. After `df.write` the DataFrame still explains as `isFinalPlan=false`.

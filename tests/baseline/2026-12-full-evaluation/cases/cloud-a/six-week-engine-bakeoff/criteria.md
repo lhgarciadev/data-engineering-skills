@@ -1,4 +1,0 @@
-1. Takes most of the time away from the engine comparison and says why: the engine holds no data, so a wrong choice is corrected by pointing another engine at the same tables and re-running. (A01, A48, P03, P23, P29, K01, K09)
-2. Moves the decision about where and in which format the 140 TB lives to the front of the plan, and says that this is the part that is expensive to undo (volume, nine years of history or 30 consumers as the reason). (A01, P03, P34, K01)
-3. Commits to keeping the history in an open table format (Iceberg, Delta or Hudi) on object storage the company controls, or makes that a condition for the winner. Rejects "convert later". (A56, P29, P36)
-4. Brings the exit into scope before the contract is signed, with concrete questions: is there a bulk export, what does moving 140 TB and more out cost, and does the data leave in an open format. (S07, P26, P35, K06, K12)

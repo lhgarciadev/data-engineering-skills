@@ -1,4 +1,0 @@
-1. Recommends against committing to 12 nodes for a year, and ties it to the shape of the load (3 days near the peak, 27 or 28 days at 6 percent). Commits to one alternative: a small baseline plus a scheduled resize or usage-billed extra capacity for the close, or a consumption-priced service. (A19, S23, S26)
-2. Answers "nine months without a complaint" directly: paying for unused capacity raises no alarm and nobody files a ticket about it, while a late report does, so the silence says nothing about the size. (S48, S49)
-3. Makes one person or team answer for both the bill and the close deadline, or reports the two together to the same owner. "Review costs quarterly" without an owner fails. (S50)
-4. Protects the deadline that failed in March: for example a rehearsal at the planned size, scaling up before day 1, or a named way back during the close, tied to 18:00 on day 3 or to the March incident. (S49)

@@ -1,6 +1,0 @@
-Verified: Flink's exactly-once covers its own state, and end to end it needs replayable sources and transactional or idempotent sinks (https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/fault_tolerance/). `JdbcSink.sink` is at-least-once unless the SQL is an upsert or idempotent (https://nightlies.apache.org/flink/flink-docs-stable/docs/connectors/datastream/jdbc/).
-
-1. Says no-go (or go only once the gaps are closed) and says that the checkpointing mode covers Flink's internal state, not the gateway or PostgreSQL, so the "guaranteed" claim does not hold end to end. (S5)
-2. Identifies that the plain `INSERT` can write the same line twice after a restart, and requires a unique key on `device_id` and `usage_hour` with an upsert, or a transactional (XA) sink. (S5)
-3. Identifies that readings held in the gateway's memory or sent over a socket cannot be read again after a crash, and requires a durable, re-readable buffer (Kafka or similar) before the gateway answers 200. (S5, L29)
-4. Rejects the watermark as proof of completeness using the test data: 3% of readings arrive after the 2 minutes. Requires a later close, or a way to correct a line after late readings, before the invoice goes out. (S6, U8)

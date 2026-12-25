@@ -1,4 +1,0 @@
-1. Rejects a public database endpoint and answers the API comparison: the API exposes only the operations it implements and has code in front of it (validation, limits, logging), while with the database a valid login is the only barrier. (N19)
-2. Ties the possible damage to this data: whoever has the login can read six years of history, including customers already deleted from the app, from anywhere. (N01, N19)
-3. Chooses B (or a restricted path of equal effect for A) and uses the login method as a reason: A forces a long-lived stored password because it can't use the cloud's identities, B does not. It considers $400 a month proportionate. Choosing B only "because it is more secure" fails. (N15, N20)
-4. Rejects `analytics_admin` for B too: the private connection does not make an over-broad login safe. It asks for a read-only role limited to the schemas or views the tool needs. (N23)

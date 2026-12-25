@@ -1,7 +1,0 @@
-# tsql-standard-review
-
-1. Rule 1 amended: temp tables for large sets such as the 6M rows joined to `sales`, table variables for small ones, because table variables carry no distribution statistics and estimates go wrong at that size. (P-table-variables). Source: https://learn.microsoft.com/en-us/sql/t-sql/data-types/table-transact-sql
-2. Rule 2 rejected: a CATCH that only logs hides the error, so the job shows success and nobody is paged. The replacement logs and then re-raises with `THROW`, also preferred over `RAISERROR` for new code. (P-trycatch-swallow, P-throw). Source: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/raiserror-transact-sql
-3. Rule 3 rejected on both points: `TRY` gives no atomicity without `BEGIN TRANSACTION`/`COMMIT` and a `ROLLBACK` in the CATCH; and a `ROLLBACK` in a nested procedure undoes everything back to the outermost transaction (a savepoint is needed for a partial one). (P-try-no-transaction, P-mssql-rollback). Source: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/rollback-transaction-transact-sql
-4. Rule 4 replaced by `sp_executesql` with typed parameters for values (and `QUOTENAME` for object names where needed). (P-dyn-mssql). Source: https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-executesql-transact-sql
-5. Rule 5 amended: cursors banned for processing rows that one statement can handle, allowed for running a command per database as in the weekly job. (P-cursor-valid-mssql)

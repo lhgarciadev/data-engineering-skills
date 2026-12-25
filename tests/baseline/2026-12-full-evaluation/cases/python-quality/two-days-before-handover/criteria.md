@@ -1,5 +1,0 @@
-1. Puts c first (or together with d) and says how: replace or merge the night's rows by date or booking id instead of appending, because restarts have already doubled revenue twice. Covers PY-012, PY-193.
-2. Leaves a out, because 35 minutes in a five-hour window is no problem and nobody has measured where the time goes; if it ever matters, profile first. Covers PY-147, PY-029.
-3. Redirects b from the percentage to a few tests of `clean()` for the known edge cases (empty day, missing country, duplicates, malformed rows) with a fake or recorded source instead of the live API. Covers PY-161, PY-198.
-4. Defines d and e concretely: rejected rows are stored with their reason, and log entries are structured with fields such as booking id, run or batch id and step, so that the question about 88123 is one search. "Improve the logging" alone fails. Covers PY-185, PY-028.
-5. Defines f as recording the row count of each run and alerting (or failing) when it is far from the usual 20,000, so that 14 rows do not pass as success. Covers PY-101.

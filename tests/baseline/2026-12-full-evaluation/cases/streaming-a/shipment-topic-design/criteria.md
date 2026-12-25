@@ -1,7 +1,0 @@
-Partitioner behaviour verified: https://kafka.apache.org/43/configuration/producer-configs/ (`partitioner.class`, including the KAFKA-9965 note) and https://github.com/apache/kafka/blob/trunk/clients/src/main/java/org/apache/kafka/clients/producer/internals/BuiltInPartitioner.java (key hash modulo partition count).
-
-1. Keys `shipment-events` by `shipment_id`, because the tracker needs order within a shipment, not within a merchant. A composite key containing `merchant_id` and `shipment_id` also passes. (S3, L7, L11, L12, L42)
-2. Explains that keying by merchant puts 38% of the load (about 2,300 events/s) on one partition, read by one tracker instance that handles 500/s, so adding instances does not help. The point about one consumer per partition must be there, not just "hot partition". (L2, L8, L9, L40, L13, L42, L36, A15)
-3. Raises the `shipment-events` partition count now to at least 30 (15,000 / 500), and says why later is the wrong time: a higher count sends existing shipments to other partitions and breaks their order. (L10, L40, A15, A14)
-4. Publishes `page-beacons` without a key (null), since no order is needed. Replacing `country` with another key fails. (L14, L36)
-5. Removes `RoundRobinPartitioner` and leaves the default partitioner for `page-beacons`, with the reason that the default already spreads records without a key by filling a batch per partition, or that round robin has a known uneven distribution or batching problem. (L15)

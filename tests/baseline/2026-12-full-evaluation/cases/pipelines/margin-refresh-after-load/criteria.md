@@ -1,6 +1,0 @@
-1. `refresh_margin` is started by the load having succeeded: the load task declares an asset in `outlets` and the refresh DAG has that asset as its `schedule` (starting it from the load with `TriggerDagRunOperator` also passes). A later clock time fails, and so does a sensor in a DAG that still starts at 03:00. Covers: PSK13, PSC01, PSC03, PSC08.
-2. The delivered `rebuild` does not take its day from its own `data_interval_start`, `logical_date` or `ds`, which an asset-triggered run does not have. The day comes from the producer's run, for example `event.source_dag_run.data_interval_start` in `triggering_asset_events`, or from a value the load attaches to the event, a partition key, or the trigger's `conf`. Covers: PIB02, PIB06, PSC04.
-3. The code rebuilds every day whose load triggered the run: it goes through all the events, not only the first or last one. One triggered run per load also passes. Covers: PIB07.
-4. Assets are imported from `airflow.sdk` (`Asset`), not from `airflow.datasets`, and both files refer to the same asset. If the answer uses `TriggerDagRunOperator`, its import comes from `airflow.providers.standard`. Covers: PSC02.
-
-Sources: https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/asset-scheduling.html ; `airflow/datasets` is absent from the apache-airflow-core 3.4.1 wheel on PyPI

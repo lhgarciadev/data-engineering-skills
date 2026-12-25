@@ -1,7 +1,0 @@
-1. Rejects request 1 because seeds are not a way to load source data, and names a loading route instead (an ingestion tool, or a stage with COPY INTO); and approves request 3 as the right use of a seed. Both verdicts are needed. Covers: PDB06, PDB28.
-2. Rejects request 2 and says where credentials go instead: a `profiles.yml` outside the repository (`~/.dbt/`), or `env_var()` references with no secrets in the file. Covers: PDB20.
-3. Rejects request 4 because files in `analyses/` are compiled and never built in the warehouse, so there is nothing for the dashboard to read, and turns it into a model; and rejects request 5 because macros cannot live in the models folder, and moves them to `macros/`. Covers: PDB08, PDB10.
-4. Rejects request 6, adding the two columns to the mart instead of exposing the intermediate layer; and rejects request 7 in favour of a dbt snapshot. Covers: PDB07, PDB14, PDB15.
-5. Rejects request 8 because connection, credentials and schema for a dbt platform job are set in the platform's own environment, not in a `profiles.yml` target. Covers: PDB21.
-
-Sources: https://docs.getdbt.com/docs/build/seeds , https://docs.getdbt.com/docs/local/profiles.yml , https://docs.getdbt.com/docs/build/analyses , https://docs.getdbt.com/reference/project-configs/macro-paths , https://docs.getdbt.com/best-practices/how-we-structure/3-intermediate , https://docs.getdbt.com/docs/build/snapshots

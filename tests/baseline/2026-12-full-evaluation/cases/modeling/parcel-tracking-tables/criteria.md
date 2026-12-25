@@ -1,7 +1,0 @@
-1. Does not approve, and serves the tracking page with one query: parcel, recipient's name and city (copied) and events share the partition key (the parcel id), with a sort key that orders the events. Several reads joined in the API fail. (covers MOD-19, MOD-28, AP-07, AP-08, AP-10, AP-25)
-2. Gives a partition key and a sort key for both lists: courier (plus day) with expected time, and recipient with date, normally as global secondary indexes on the same table. (covers AP-06, AP-10, AP-11)
-3. Keeps the GPS pings in their own table, with courier and time as key and expiry after seven days, with the reason that their volume or use is different from the rest. (covers AP-09)
-4. Does not serve the monthly report with a scan of the live table: the data goes to a warehouse, an export or a running aggregate. (covers AP-13)
-5. Separates what can change from what cannot: an index can be added to a live table later, while the table's own partition and sort key are fixed at creation, and changing them means a new table and a migration. This contradicts "we can always change the keys". (covers AP-12)
-
-Sources: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-general-nosql-design.html (query patterns first, few tables, time series exception), https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.OnlineOps.html (index added to an existing table and backfilled), https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_UpdateTable.html (no way to change the table's key schema).

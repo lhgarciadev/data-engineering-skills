@@ -1,7 +1,0 @@
-1. Chooses the vault (or an equivalent insert-only layer that stores source and load time on every row) for bringing the systems together, tied to at least two of: 14 systems plus three a year, two schema changes a month, the ten-year tracing duty. (covers MOD-13, MM-10, MM-11, MM-13, DV-01)
-2. Adds star schemas on top for the 60 analysts and rejects querying hubs, links and satellites directly. Says that the two are layers that work together, so A and B are not alternatives. (covers MOD-26, MM-01, MM-17, MM-20, MM-22, DV-41, DV-46)
-3. Explains why a schema change is cheap there: it adds or replaces a satellite of that source, and the existing hubs, links, other satellites and their loads stay as they are. (covers MM-12, DV-01, DV-23)
-4. Rejects C as the first step with a reason from the request: agreeing one model over 14 systems delays the first report, or each acquisition would reopen it. (covers MM-01, MM-02, MM-03, MM-21)
-5. Owns the cost of the choice (more tables, a second layer, a slower start than A) and contains it, for example by delivering one line of business or a few systems end to end first. (covers MM-19)
-
-Sources: https://www.scalefree.com/blog/data-vault/hash-keys-in-the-data-vault/ and https://techcommunity.microsoft.com/blog/analyticsonazure/data-vault-2-0-on-azure/3860665 (layers, marts on top of the vault). Linstedt & Olschimke, ch. 4 and 7, is the original source for criteria 2 and 3; not readable online, not checked against its text.

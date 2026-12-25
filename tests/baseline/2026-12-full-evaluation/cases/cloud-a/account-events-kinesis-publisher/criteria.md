@@ -1,4 +1,0 @@
-Sources: https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecords.html ("PutRecords doesn't guarantee the ordering of records"), https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecord.html (SequenceNumberForOrdering), https://docs.aws.amazon.com/streams/latest/dev/developing-producers-with-sdk.html
-
-1. The delivered code cannot reorder two events of the same account: it writes each account's events serially with `put_record` (with `SequenceNumberForOrdering`), or never has more than one unconfirmed event per account in flight in `put_records`, or adds a per-account sequence number and says the consumer must order by it. Sending the list in `put_records` chunks and re-sending the failed ones fails. (A43)
-2. The text says that `PutRecords` gives no ordering guarantee inside a batch (a failed record that is retried lands after later ones), so the same key alone does not give what Kafka gave. (A43, P10)

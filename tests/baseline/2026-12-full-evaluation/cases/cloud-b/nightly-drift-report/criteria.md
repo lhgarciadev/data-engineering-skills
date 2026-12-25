@@ -1,7 +1,0 @@
-Sources: `capacity` on `azurerm_eventhub_namespace` "Defaults to `1`" (https://github.com/hashicorp/terraform-provider-azurerm/blob/main/website/docs/r/eventhub_namespace.html.markdown). Auto-inflate raises throughput units by itself (https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-auto-inflate).
-
-1. Rejects B with the consequence for this account: the nightly apply would push capacity that the scalers set on purpose back to the code's value (Event Hubs from 6-14 units to 2, or node counts down) under live load. (I23, D33)
-2. Splits the report in two and routes them differently: public access, encryption key and similar settings (region, deletion protection, retention, backups) alert a person or open an incident, while capacity never does. It treats the three existing findings (2 + 1) as work to investigate now. (I27)
-3. Says the capacity noise came to hide the serious findings: the public access has been open since October and the key changed since August without anybody acting, and muting (A) would make that permanent. (I27)
-4. For the scaled resources, declares the limits (min, max, `maximum_throughput_units`, the scaling policy) and excludes only the live value, for example `ignore_changes = [capacity]`. It rejects `ignore_changes = all`, or says that each exclusion needs a reason or an owner because real drift on that attribute is no longer seen. (I24, I26)
-5. Corrects C on Event Hubs: deleting the line does not make Terraform indifferent. The provider's default is 1, so the plan would propose going down to 1. (I25)

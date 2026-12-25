@@ -1,4 +1,0 @@
-1. Explains why A would not have caught this: the tests check rules that somebody thought of beforehand, every row that arrived was valid, and the missing rows are a deviation nobody had written a rule for. Covers QL-40, QL-01.
-2. Commits to one course that fits three engineers and six important tables: row volume and freshness monitoring on those tables first (own queries, dbt or an open source package), not 300 tests and not $90,000 now. A comparison without a decision fails. Covers QL-41.
-3. Rejects the fixed `row_count > 300000`, because an ordinary Sunday (190k) and holidays would fail it and a Friday or Saturday that lost half its rows would pass, and compares with the same weekday or a learned range instead. Covers QL-46.
-4. Keeps the existing tests for known rules next to the monitoring, instead of replacing one by the other. Covers QL-40.

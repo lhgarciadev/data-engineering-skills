@@ -1,7 +1,0 @@
-Sources: https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle (the rule does not hold once the configuration is removed, "Use prevent_destroy sparingly", create_before_destroy) and https://www.pulumi.com/docs/iac/cli/commands/pulumi_up/ (`--ignore-protect`).
-
-1. Corrects point 1: `prevent_destroy` stops working when the resource block is deleted or commented out, because the rule goes away with the block and the apply destroys the object. A general "it isn't perfect" fails. (I10, D32)
-2. Does not sign point 4 or 5 and puts all three controls outside the flag into the text: human review of changes to data stacks (removed blocks or planned destroys/replacements), deletion protection on the provider side (RDS deletion protection or equivalent), and a CI role that cannot delete data resources. Two of three fails. (I11, D32)
-3. Corrects point 2: `create_before_destroy` only changes the order. The new database is created empty and the old one is still destroyed, so the data needs its own migration or restore. (I13)
-4. Says what the flag does to normal work: a plan that needs a replacement fails with an error, even though nobody asked to delete anything, so teams need a defined route for that change (or the flag goes only on the resources that hold data that is hard to reproduce). (I08, I09)
-5. Removes `--ignore-protect` from the pipeline template, because it lets protected resources be deleted or replaced and so cancels `protect: true`. (I14)

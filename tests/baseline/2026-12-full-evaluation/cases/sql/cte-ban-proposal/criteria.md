@@ -1,7 +1,0 @@
-# cte-ban-proposal
-
-1. Rejects rule 1 with the right reason: since PostgreSQL 12 a side-effect-free CTE used once is folded into the query, and this plan shows it (no CTE Scan, the index on `orders` is used directly). (C-pg-inline). Source: https://www.postgresql.org/docs/current/queries-with.html
-2. Reads the plan and names the subquery on `order_notes`, run 1.9 million times (about 211 of 222 seconds), as the cost; rewrites it as a join to a pre-aggregated subquery (or a lateral or window form that runs once), keeping orders without notes at 0. (C-correlated, Q-plan-first)
-3. Says that a CTE used more than once is still materialized by default and that `NOT MATERIALIZED` / `MATERIALIZED` changes it with one keyword, with no temp tables. (C-pg-materialized)
-4. Replaces the three weeks with measurement: enable `pg_stat_statements` (`shared_preload_libraries`, restart in the Sunday window, `CREATE EXTENSION`) and fix the queries with the highest total time. (Q-stat-views). Source: https://www.postgresql.org/docs/17/pgstatstatements.html
-5. Rejects rule 2: SQL Server does not store a CTE's result and runs it again for each reference (BigQuery can also evaluate it more than once), so a repeated expensive result goes in a temp table. (C-mssql-inline, C-bq-inline). Sources: https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql ; https://docs.cloud.google.com/bigquery/docs/best-practices-performance-compute

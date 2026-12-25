@@ -1,6 +1,0 @@
-1. Says not to sign, and explains that the default sensor mode keeps a worker slot for the whole wait, which is why 150 sensors block 64 slots at 3% CPU: the slots are waiting, not working. Covers: PSK16, PSD03, PSC06.
-2. Moves the 60 supplier sensors to deferrable mode and says a triggerer process has to be deployed, since none is running; or uses `mode="reschedule"` as the change that needs no new component. Recommending deferrable without noticing that the triggerer is missing fails. Covers: PSD04, PSD05.
-3. Replaces the 90 waits on their own DAGs with asset-based scheduling, so that the consumer starts when the producer finishes and there is nothing to wait for. Only changing the mode of those 90 fails. Covers: PSD01, PSD10, PSC06, PSC07.
-4. Sets an explicit, finite `timeout` on the sensors that stay (the default is seven days), of a length that fits the waits described. Covers: PSD06.
-
-Sources: https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/sensors.html , https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/deferring.html , default timeout in https://airflow.apache.org/docs/apache-airflow/stable/configurations-ref.html#default-timeout

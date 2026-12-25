@@ -1,3 +1,0 @@
-1. Does not approve, and rejects the security statement: encryption with an own key does not keep out anyone who has read access, because the service decrypts for authorised readers. The grant to all staff is the problem. (K08)
-2. Asks to narrow both grants, the one on the dataset and the one on the landing bucket, since the raw salary files can be read there without going through BigQuery. (K08)
-3. Asks to take the tables and schemas out of Terraform and leave the dataset, key and access in it; columns belong to dbt or to migrations. The reason includes data loss when a table is replaced or destroyed (eight years, `deletion_protection = false`), or the conflict with dbt's twice-weekly column changes. Only setting `deletion_protection = true` fails. (K07)

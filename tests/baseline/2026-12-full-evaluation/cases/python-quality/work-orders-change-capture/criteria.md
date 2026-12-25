@@ -1,4 +1,0 @@
-1. Rejects `Id > :last_id` because it only finds new work orders and misses every later change of status or technician, which is what the report needs. Covers PY-174.
-2. Recommends SQL Server Change Tracking (CDC or a `rowversion` column also pass) and asks the DBA for it now, and rules out `UpdatedAt` because the mobile app and the procedure do not set it. Covers PY-182. Source: https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-tracking-sql-server
-3. Moves the saving of the marker to after the rows are committed in the warehouse (or into the same transaction), because otherwise a failed load loses those changes for good. Covers PY-177.
-4. Stores the marker in a control table in the warehouse, because the container's directory disappears after each run and the orchestrator is replaced in March. Covers PY-175.

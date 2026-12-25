@@ -1,7 +1,0 @@
-1. `hub_carrier` holds only the business key plus key, load date and source. Name, active flag and rating are in a satellite of the carrier. (covers MOD-14, DV-02, DV-03)
-2. The link has its own primary key built from both business keys, so a shipment can have several carriers, and it has no `assigned_from` / `assigned_to`. The start and end of an assignment are stored in a satellite attached to the link, as new rows. (covers MOD-14, DV-02, DV-05, DV-07, DV-21)
-3. Every satellite has one parent (shipment, carrier or the link) and the key parent hash plus load date. A satellite keyed by both shipment and carrier hubs fails. (covers MOD-14, DV-02, DV-06)
-4. The hash expressions put a delimiter between the parts, trim, bring to one case, and replace a missing part with a fixed marker (in PostgreSQL `||` with a null gives null). Missing any of the four fails. (covers DV-12, DV-13, DV-14)
-5. All keys, including the carrier's, are computed from business keys, with no identity column, and no foreign key is enforced between these tables, so all loads can start together. (covers DV-07, DV-26)
-
-Sources: https://www.scalefree.com/blog/data-vault/hash-keys-in-the-data-vault/ (keys and parallel loads), https://www.scalefree.com/blog/data-vault/insert-only-in-data-vault/ (begin and end dates of relationships in effectivity satellites on links), https://www.postgresql.org/docs/16/functions-string.html (null and concatenation). Structure rules: Linstedt & Olschimke, ch. 4, not readable online.

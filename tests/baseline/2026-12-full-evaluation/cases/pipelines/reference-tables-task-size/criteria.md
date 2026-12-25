@@ -1,4 +1,0 @@
-1. Says the PR should not go in, for a reason that uses the data: a weekly timeout in one large table would repeat or fail all 400, or a single loop on one connection takes about 44 minutes (20 for the small ones and 24 for the large ones) against the 15 needed. Covers: POF05, PSC09.
-2. Also rejects staying with one task per small table, using the figures (9 seconds of overhead on 3 seconds of work). Covers: PSC09.
-3. Commits to a concrete layout with a number: the small tables in a limited number of batches (anywhere from about 4 to 40) and each large table in its own task, with at most four running at once. Covers: PSC09.
-4. Says what is repeated when a batch fails and why it is acceptable, for example that each copy replaces the table so repeating the batch is safe and takes about a minute, or that the batch reports which table failed. Covers: PSC09.

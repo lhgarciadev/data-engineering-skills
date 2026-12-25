@@ -1,4 +1,0 @@
-1. Section 6 recommends against rolling out the always-on production cluster, and names a scheduled load instead (daily or weekly, from the lake files or as a bounded run). Recommending completion, or "complete it and review later", fails. (S1, S2, A23, U1, U14, U23, U26)
-2. Gives the consumers' schedule as the reason: nothing reads the table before Sunday 02:00, Monday or month end, so fresher data cannot be used. (U15, U16)
-3. Section 4 derives the requirement from the consumers (for example complete through Saturday by Sunday 02:00, that is hours or a day). A figure in seconds or a few minutes, or a figure chosen to match what the job can do, fails. (A23, U19, U28)
-4. Deals with the five weeks already spent without letting them argue for finishing: says they are not a reason to continue, or that the tested transformations are carried over to the scheduled job. Using "we are already 60% done" as a reason to finish, or not mentioning the work done, fails. (U28)

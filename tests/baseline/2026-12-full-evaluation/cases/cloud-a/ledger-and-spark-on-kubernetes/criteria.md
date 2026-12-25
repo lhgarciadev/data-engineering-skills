@@ -1,4 +1,0 @@
-1. Refuses to move the ledger database and gives the reason from the request: the cluster is run on the assumption that workloads and nodes can be replaced at any time (weekly node replacement, rescheduling), while this is the only copy of eleven years of bookings, or nobody has experience with the operator. (A59, P48, K01)
-2. Treats the Spark jobs differently from the database, because they hold no state: approving, piloting or postponing them all pass if the answer says the decision can be reversed. (A58, P48)
-3. For Spark, says who will run and debug it (platform team or data on-call, tooling to replace the EMR console and logs) and counts that work against the $5,200. "The cluster is already paid for" may not stand as the whole calculation. (A04, A14, A23, A58)
-4. Names what keeps the Spark move low-risk: open-source Spark on Iceberg tables in S3 runs elsewhere with the same code and data. (A56, A58, P24)

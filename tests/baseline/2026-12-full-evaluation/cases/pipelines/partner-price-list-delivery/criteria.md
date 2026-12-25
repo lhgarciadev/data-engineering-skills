@@ -1,3 +1,0 @@
-1. Gives a no-go for the paginated endpoint as the way to deliver the full list, and shows with the numbers why: 180,000 requests a night, or about 2.5 hours at 20 a second, or the whole 180 million rows every night. "APIs don't scale" without a figure fails. Covers: PSV05, TPL21.
-2. Commits to one bulk mechanism (a Snowflake share, or Parquet files in object storage) and ties the choice to a fact given, such as both being on Snowflake in the same region, or the 02:30 to 05:00 window. Covers: PSV05.
-3. Limits an API to the single-price lookup at the tills and leaves it out of scope until that need is confirmed. Building it now "since we'll need it anyway" fails. Covers: PSV06, TPL21.

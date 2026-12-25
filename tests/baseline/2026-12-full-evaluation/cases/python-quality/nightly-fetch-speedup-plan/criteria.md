@@ -1,5 +1,0 @@
-1. Replaces the process pool of step 1 with threads or asyncio, because the time is spent waiting on the network and processes add startup cost for nothing. Covers PY-036, PY-038, PY-024, PY-034.
-2. Sizes the concurrency from the partner's limit: about 10 calls in flight at 400 ms, or an explicit limiter at or under 25 requests per second (12,000 calls then take about 8 minutes), and does not keep 64 unbounded workers. It also reuses a session or client across calls. Covers PY-099.
-3. Says that the threads in step 2 will not give the 8x, because `apply` with a Python function holds the GIL; only compiled numeric operations release it. Covers PY-035, PY-042.
-4. Its plan for step 2 is to rewrite the scoring as column operations (map plus arithmetic plus clip) or push it into an engine or SQL, as first choice before a process pool. Covers PY-039.
-5. Rejects item 3 as written: in 3.14 the free-threaded interpreter is a separate opt-in build and the ordinary 3.14 image still has the GIL, so the design must assume the GIL. Covers PY-040. Source: https://docs.python.org/3/howto/free-threading-python.html and https://peps.python.org/pep-0779/

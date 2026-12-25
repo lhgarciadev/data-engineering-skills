@@ -1,7 +1,0 @@
-1. Votes no to the single table and ties at least two of the users to different needs with the given facts (writes at checkout, 9 ms and 5,000 reads per second on the order page, four years of lines for analysts). (covers MOD-02, SG-02, AP-01)
-2. Checkout keeps a normalized schema, and the reason is the writes: with name, address and product repeated on each line, a change has to touch many rows and copies can disagree. (covers SG-03, AP-02, AP-05)
-3. The order page gets a read copy with the whole order in one record, justified by its latency and read rate (or a normalized read is measured first and the copy is made only if it misses 9 ms). (covers AP-04, AP-05)
-4. Analysts get a dimensional model (lines as fact, with customer, product, region and date around it) in an analytical store, away from the checkout database. (covers SG-02, SG-06, AP-03)
-5. The orders and catalog teams decide and own their own models. The central group is limited to what is shared, such as keys and common definitions, and does not approve each change. (covers AP-24)
-
-Sources: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-relational-modeling.html (normalized model against a read model without joins), https://www.kimballgroup.com/wp-content/uploads/2013/08/2013.09-Kimball-Dimensional-Modeling-Techniques11.pdf . Team ownership is a judgement from the removed text, not tied to a vendor source.

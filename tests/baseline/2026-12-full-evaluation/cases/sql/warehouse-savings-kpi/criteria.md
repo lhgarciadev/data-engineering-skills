@@ -1,7 +1,0 @@
-# warehouse-savings-kpi
-
-1. Rejects TB scanned as the one KPI for all four platforms and replaces it with a driver per platform (or with spend, broken down by driver). Keeping it with a caveat fails. (Q-cost-conflation)
-2. Says bytes scanned is the right lever for BigQuery only under on-demand pricing, and says the project's billing model (on-demand or slots/editions) has to be confirmed, since the request does not state it. (Q-cost-bigquery). Source: https://cloud.google.com/bigquery/pricing
-3. For Snowflake, says the bill is warehouse running time and size (credits per second), not bytes, and uses it on the case: `BI_WH` never suspending is an early action. (Q-cost-snowflake). Source: https://docs.snowflake.com/en/user-guide/cost-understanding-compute
-4. For Synapse, says the pool bills for the provisioned DWUs per hour it is on, so rewriting queries saves nothing by itself; proposes pausing or scaling outside 09:00 to 19:00 on weekdays. (Q-cost-synapse). Source: https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/sql-data-warehouse-manage-compute-overview
-5. For Fabric, says the charge is the shared F64 capacity (capacity units also used by Power BI and Data Factory), so fewer TB scanned in the warehouse does not lower that bill unless the capacity itself is resized. (Q-cost-fabric). Source: https://learn.microsoft.com/en-us/fabric/data-warehouse/usage-reporting

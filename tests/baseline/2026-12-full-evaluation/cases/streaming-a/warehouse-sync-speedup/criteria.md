@@ -1,4 +1,0 @@
-1. Compares the two delays with numbers and finds the plan slower: today a change is visible within about 6 minutes, while in the plan it waits for the 20-minute window, the 10-minute watermark delay and up to a 10-minute checkpoint, so roughly 30 to 40 minutes at worst. Stating both sides with any sound arithmetic passes. (U2, U4)
-2. Attributes the delay to the settings (window, watermark, commit interval) and not to the engine type, so "streaming is faster" is not true as such: the batch interval can also be shortened. (U2, U4)
-3. Sends the plan back: `stock_sync` stays, possibly at a shorter interval, unless the planners state a freshness need it cannot meet, and that figure is asked for. (U14, U19, U25)
-4. Treats the archive as a closed set: one load that runs, is checked (counts, for example) and ends, outside the always-on job. (S1, U1, U2, U11)

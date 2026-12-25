@@ -1,4 +1,0 @@
-1. Decides against rewinding the live `trip-pricer` group; the repair runs as a separate consumer with its own group (or explicit offsets) while the live one continues. It gives the reason: the dashboard would be days behind during the catch-up. Covers: PIB12.
-2. Bounds the replay at both ends by time or offset (3 November 09:00 to 10 November 11:00) and warns that retention removes the first affected events around 17 November, so it cannot wait. Missing either the end bound or the deadline fails. Covers: PIB12.
-3. Does not insert on top of the wrong rows: writes to a separate table and swaps or merges it in, or replaces by trip id for the affected range. Covers: PIB12.
-4. Changes the tariff lookup to the time of the trip event instead of the current time, at least for the replay, since tariffs changed on 8 November. Covers: PIB13.
