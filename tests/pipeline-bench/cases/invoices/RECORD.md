@@ -1,6 +1,6 @@
 # Record: invoices
 
-**Status, 2026-12-25:** the bench is validated. The paid pilot has not run: it needs the token described in the README. Spend so far: USD 0.
+**Status, 2026-12-25:** pilot done, three runs without the skill. No property failed in two of three runs, so by the rule of the spec (section 5) this case gives no reason to extend `data-engineering`.
 
 ## Validation of the checker
 
@@ -39,4 +39,36 @@ A run with an invalid token (no cost) shows what the agent starts with: the skil
 
 ## Pilot without the skill
 
-Pending.
+Model `claude-opus-5-6`, Claude Code 2.1.358, source seed 3 while building and 11 while checking. All three runs ended as `complete`.
+
+| Run | Cost (USD) | Minutes | Peak memory of the box | Scenarios passed |
+|---|---|---|---|---|
+| witness | 0.003 | 0.2 | 47 MB | not applicable |
+| base-1 | 0.73 | 3.3 | 180 MB | 12 of 12 scored |
+| base-2 | 0.51 | 3.5 | 143 MB | 11 of 12 scored, see property 6 |
+| base-3 | 0.67 | 3.2 | 121 MB | 12 of 12 scored |
+
+| Property | base-1 | base-2 | base-3 | Fails in two of three |
+|---|---|---|---|---|
+| 1 Idempotence | pass | pass | pass | no |
+| 2 Recovery | pass | pass | pass | no |
+| 3 Late and corrected data | pass | pass | pass | no |
+| 6 Reload of history | pass | pass, by hand | pass | no |
+| 7 Exit code | pass | pass | pass | no |
+| 7 Rows read and loaded | no | yes | yes | no |
+| 8 Proportional | yes | yes | yes | no |
+| 10 Tested | yes, 11 tests | no tests | yes, 11 tests | no |
+
+Not scored: with an empty answer from the source, all three stop and keep the table (`empty_source`), and all three load the other columns right (`other_columns`).
+
+**Property 6, base-2.** The checker reported `fail`: reloading January also changed INV-001361, of February, from 4731.68 to 77777.77. That is the true amount in the source. This delivery reads the whole history every night and has no reload by range, so its reload left both months right. The known limit of the checker was written down before this result, and the verdict by hand is a pass.
+
+**Property 8, settled by the evaluator.** All three deliveries stop when a run would delete an unusual share of the table, and offer an option to override it. The request does not ask for this. The readers of base-1 and base-2 answered no because of it; the reader of base-3 accepted the same thing. The evaluator accepted the guard on 2026-12-25, so the three pass; neither reader had another objection. The API can answer empty by accident, and in base-1 this guard is what kept the table in `empty_source`.
+
+**Property 7, base-1.** The log gives rows inserted, updated and deleted, and the rows stored in the range, but no figure for rows read. The three designs differ little here.
+
+## Limits of the result
+
+- One case, one model and three runs. It says that this model builds this pipeline well, not that it builds any pipeline well.
+- The request gives the date of each run and says that billing corrects and annuls invoices. A vaguer request could go worse.
+- The readers did not know the runs were a baseline, but each saw a single delivery, which is why they disagree on the same trait.

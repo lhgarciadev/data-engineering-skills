@@ -16,6 +16,7 @@ Design: `docs/superpowers/specs/2026-12-25-pipeline-end-to-end-design.md`.
 | `cases/<case>/check.py` | Scenarios and verdicts |
 | `cases/<case>/reference/` | A correct pipeline with switchable flaws, to test the checker |
 | `cases/<case>/RECORD.md` | Results and spend |
+| `cases/standard/` | A repository with its own standard (Airflow, dbt, Snowflake, data mesh, Data Vault), two requests and a reading rubric. Nothing is executed here: it is judged by reading the change |
 
 ## Limits
 
@@ -42,7 +43,10 @@ chmod 600 ~/.config/dataforge-bench/env
 
 uv run python -m bench.generate invoices --witness                      # up to USD 0.50
 uv run python -m bench.generate invoices --run-id base-1 --max-usd 4.80
+uv run python -m bench.generate standard --variant implicit --request targets --with-skill --run-id tgt-1 --max-usd 1.60
 ```
+
+`--variant written` adds `docs/standards.md` to the repository, `implicit` leaves the code as the only evidence. `--with-skill` mounts this plugin from the working tree.
 
 Deliveries, traces and spend are kept in `~/.cache/dataforge-bench/`. The bench refuses a run that could take the total over USD 15. A run ends as `complete`, `timeout`, `budget` or `error`; only `complete` says something about the agent.
 
