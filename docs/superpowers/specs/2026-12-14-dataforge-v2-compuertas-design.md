@@ -88,6 +88,8 @@ Una skill se compone de tres tipos de pieza. Lo que no sea una de las tres se el
 
 **[2026-12-24]** Las cinco de referencia (`sql`, `modeling`, `pipelines-architecture`, `streaming`, `iac-cloud`) se retiran: ninguno de sus 22 casos falla sin ellas (`tests/baseline/2026-12-poda-referencias-probes.md`). Rige desde el 2026-12-24 por la autorización general de Leonardo; se revierte con `git revert -m 1 80147c8`.
 
+**[2026-12-24]** La evaluación completa de lo removido (217 casos, 1.613 entradas) confirma el retiro. Entran dos piezas: la compuerta 2 de `quality-data-engineering`, con un caso que falla sin ella, y `researching-data-tools`, por pedido del dueño de la suite y sin mejora medida en exactitud (`tests/baseline/2026-12-evaluacion-completa.md`).
+
 **[propuesta]** Un flujo gana su propia skill cuando cumple las dos condiciones: tiene una palabra de entrada que su usuario dice de verdad, y al menos tres casos fallan sin ella. Un criterio que solo cambia una decisión dentro de un dominio existente va como compuerta en esa skill, no como skill nueva.
 
 ### 5.2 Empaquetado
