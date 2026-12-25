@@ -35,6 +35,7 @@ def test_swapping_container_is_killed(stack, tmp_path):
     r = stack.exec(tmp_path, ["python", "-c", ALLOCATE_4_GB], 60, {})
     assert r.out_of_memory
     assert not r.timed_out
+    assert 2000 < r.memory_peak_mb <= 2560
     assert labelled_containers("toolbox") == []
 
 

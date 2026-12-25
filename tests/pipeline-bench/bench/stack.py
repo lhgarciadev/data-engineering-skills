@@ -36,6 +36,7 @@ class Result:
     stderr: str
     timed_out: bool
     out_of_memory: bool
+    memory_peak_mb: int = 0
 
 
 def docker(*args: str, check: bool = True) -> str:
@@ -65,14 +66,27 @@ def clean() -> None:
     raise DockerError("bench containers or networks are still there after cleaning")
 
 
-def swap_mb(container: str) -> int | None:
-    """Swap a container uses, or None when it is not running."""
+def _cgroup(container: str, file: str) -> str | None:
+    """A cgroup file of a container, or None when it is not running."""
     for path in (f"docker/{container}", f"system.slice/docker-{container}.scope"):
         try:
-            return int(Path("/sys/fs/cgroup", path, "memory.swap.current").read_text()) >> 20
+            return Path("/sys/fs/cgroup", path, file).read_text()
         except OSError:
             continue
     return None
+
+
+def swap_mb(container: str) -> int | None:
+    text = _cgroup(container, "memory.swap.current")
+    return None if text is None else int(text) >> 20
+
+
+def memory_mb(container: str) -> int:
+    """Memory in use, without the file cache the kernel can drop."""
+    current, stat = _cgroup(container, "memory.current"), _cgroup(container, "memory.stat")
+    if current is None or stat is None:
+        return 0
+    return (int(current) - int(dict(line.split() for line in stat.splitlines())["inactive_file"])) >> 20
 
 
 class Stack:
@@ -119,10 +133,11 @@ class Stack:
         self._wait_for_source()
 
     def exec(self, workspace: Path, command: list[str], timeout_s: int, env: dict[str, str],
-             home: Path | None = None) -> Result:
+             home: Path | None = None, env_file: Path | None = None) -> Result:
         """Run a command in a new box with the workspace mounted at /work.
 
         With home, what the command writes in its home directory stays in that folder.
+        Secrets go in env_file, never in env, which other processes can read.
         """
         env = {"DATABASE_URL": self.database_url, "SOURCE_URL": self.source_url, **env}
         box = docker(
@@ -130,9 +145,11 @@ class Stack:
             "-v", f"{workspace.resolve()}:/work",
             *(("-v", f"{home.resolve()}:/home/agent") if home else ()),
             *(arg for key, value in env.items() for arg in ("-e", f"{key}={value}")),
+            *(("--env-file", str(env_file)) if env_file else ()),
             TOOLBOX_IMAGE, *command,
         )
         timed_out = swapping = False
+        peak = 0
         try:
             with tempfile.TemporaryFile("w+") as out, tempfile.TemporaryFile("w+") as err:
                 p = subprocess.Popen(
@@ -142,6 +159,7 @@ class Stack:
                 deadline = time.monotonic() + timeout_s
                 while p.poll() is None:
                     timed_out = time.monotonic() > deadline
+                    peak = max(peak, memory_mb(box))
                     swapping = sum(swap_mb(c) or 0 for c in (box, self._postgres, self._source)) > MAX_SWAP_MB
                     if timed_out or swapping:
                         docker("kill", box, check=False)
@@ -151,7 +169,8 @@ class Stack:
                 exit_code, killed = docker("inspect", "-f", "{{.State.ExitCode}} {{.State.OOMKilled}}", box).split()
                 out.seek(0)
                 err.seek(0)
-                return Result(int(exit_code), out.read(), err.read(), timed_out, swapping or killed == "true")
+                return Result(int(exit_code), out.read(), err.read(), timed_out,
+                              swapping or killed == "true", peak)
         finally:
             docker("rm", "-fv", box, check=False)
 

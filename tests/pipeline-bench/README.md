@@ -31,3 +31,23 @@ cd tests/pipeline-bench
 uv run pytest -q                    # tests of the bench itself, no paid calls, about 11 minutes
 uv run python -m cases.invoices.check <workspace> --adapter <adapter.json>
 ```
+
+Paid runs need a token of their own. The agent can read it, so do not reuse your login, and revoke it when the pilot ends:
+
+```bash
+claude setup-token                  # in another terminal
+mkdir -p ~/.config/dataforge-bench
+# write CLAUDE_CODE_OAUTH_TOKEN=<token> in ~/.config/dataforge-bench/env, then:
+chmod 600 ~/.config/dataforge-bench/env
+
+uv run python -m bench.generate invoices --witness                      # up to USD 0.50
+uv run python -m bench.generate invoices --run-id base-1 --max-usd 4.80
+```
+
+Deliveries, traces and spend are kept in `~/.cache/dataforge-bench/`. The bench refuses a run that could take the total over USD 15. A run ends as `complete`, `timeout`, `budget` or `error`; only `complete` says something about the agent.
+
+After each run, copy the reload command from the delivered `OPERATIONS.md` into an `adapter.json`, before looking at any result, and use null when there is none:
+
+```json
+{"backfill": "./run --from {from} --to {to}"}
+```
