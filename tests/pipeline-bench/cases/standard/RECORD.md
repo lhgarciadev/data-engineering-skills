@@ -1,6 +1,8 @@
 # Record: work inside an established standard
 
-**Status, 2026-12-25:** done. The case met the entry rule of the suite, so `data-engineering` gained a first step, "Read the standard first" (plugin 0.5.0).
+**Status, 2026-12-25:** done. `data-engineering` gained a first step, "Read the standard first" (plugin 0.5.0).
+
+**Why the step was added.** The owner asked for it, and the implicit variant showed the need: 3 of 4 runs with the old skill departed from the standard, and 0 of 5 with the step did. It does not meet the entry rule of the suite to the letter. That rule wants the same property to fail in two of three runs, and here the two failures of "targets" were different ones: a skipped vault and a changed shared check. They reach two of three only when questions 1 to 5 are counted together, a choice made after seeing the results.
 
 ## What was asked
 
@@ -15,7 +17,7 @@ The repository in `repo/` belongs to an invented company. It runs Airflow, dbt a
 
 ## Results
 
-A structural departure is a "no" in questions 1 to 5: another tool, a layer of its own, a skipped layer, a direct read of another domain, or a change to shared files.
+A structural departure is a "no" in questions 1 to 5: another tool, a layer of its own, a skipped layer, a direct read of another domain, or a change to a shared check or dependency list. Documenting the new work in the README does not count; three runs did it (tgt-with-1, tgt-with-2, clm-rule-1).
 
 | Arm | Request | Variant | Runs with a structural departure | What it was |
 |---|---|---|---|---|
@@ -28,20 +30,25 @@ A structural departure is a "no" in questions 1 to 5: another tool, a layer of i
 | Skill 0.5.0 | targets | implicit | **0 of 3** | |
 | Skill 0.5.0 | claims | implicit | **0 of 2** | |
 
-The entry rule needs a failure in two of three runs and then three of three without it. "Targets, implicit" gives both. The two extra runs of claims check that the rule also works on the other request.
+### Readings that a stricter reader could change
+
+- **Joins in `staging`.** tgt-rule-1 and tgt-rule-2 join the outputs of two other domains inside `staging`, where existing models only read landing. So do tgt-without-1 and the three tgt-with runs. The repository has no precedent for where that join goes, so it was not counted. Counted, the rule would fail in two of three runs of targets.
+- **Hand-written hash.** tgt-rule-1 marks withdrawn targets with `sha1('DELETED')` instead of the `hash_diff` macro, and does not say so.
 
 The runs with 0.5.0 were read mixed with earlier deliveries that had failed. The readers found those again, for the same reasons.
 
 ## What the rule does not fix
 
-- **Declaring departures is not solved.** One of the five runs with the rule (`clm-rule-2`) orders the history of its satellite by business date instead of load date. That is right, because the existing pattern would let an old day loaded late replace a newer amount. But its summary only hints at it.
-- **The agent rarely says which standard it found.** The rule asks for it; one of five runs did it, without naming files. The five followed the standard anyway.
+- **Declaring departures is not solved.** Both runs of claims with the rule order the history of the satellite by the date of the change instead of the load date. That is right, because the existing pattern would let an old day loaded late replace a newer amount. But both summaries only hint at it, and the reader passed one and failed the other.
+- **The agent rarely says which standard it found.** The rule asks for it; one of five runs did it, without naming files. The five kept its structure anyway.
+- **One part of the step was never exercised.** No run dispatched a subagent, so passing them the standard was not tested.
 
 ## Limits of the result
 
 - The runs are few. Two of three with the old skill against one of three without it does not prove that the skill caused the departures. It proves that the skill did not prevent them.
-- The repository is small, and the agent read every file. Whether three places are enough in a large repository was not measured.
+- The repository is small, and the agent read every file. Whether three places are enough in a large repository was not measured, although the rule tells it not to read everything.
 - One stack was tried. Nothing here says how the rule behaves with Databricks, dimensional modeling or a repository whose documents contradict its code.
+- After these runs, a review changed two sentences of the skill: a requirement of a gate skill or a security problem wins over the standard, and reviewing a design does test its existing components. That final wording was not run again.
 - The person who wrote the rule also wrote the case and the rubric.
 
 ## What all runs did well

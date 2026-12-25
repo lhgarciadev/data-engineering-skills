@@ -39,6 +39,7 @@ class Box:
             "files": sorted(p.name for p in workspace.iterdir()), "command": command,
             "timeout_s": timeout_s, "env": env, "env_file": env_file, "workspace": workspace,
             "skills": sorted(p.parent.name for p in home.glob("plugin/skills/*/SKILL.md")) if home else [],
+            "plugin": sorted(str(p.relative_to(home)) for p in home.glob("**/*") if len(p.relative_to(home).parts) <= 2) if home else [],
             "history": subprocess.run(["git", "-C", workspace, "log", "--format=%an %s"], capture_output=True, text=True).stdout,
             "readme": (workspace / "README.md").read_text() if (workspace / "README.md").exists() else "",
         }
@@ -209,3 +210,31 @@ def test_standard_case_with_the_skill_mounts_only_the_plugin():
     assert command[command.index("--plugin-dir") + 1] == "/home/agent/plugin"
     assert "data-engineering" in Box.seen["skills"]
     assert info.outcome == "complete"
+
+
+def test_the_box_gets_the_plugin_and_nothing_else_of_the_repository():
+    run_standard("implicit", with_skill=True, run_id="std-1", max_usd=2.0)
+    assert Box.seen["plugin"] == ["plugin", "plugin/.claude-plugin", "plugin/skills"]
+
+
+@pytest.mark.parametrize("leak,outcome", [("pipeline-bench", "error"), ("data-engineering-skills", "error"), ("dataforge", "complete")])
+def test_with_the_skill_only_its_own_name_is_allowed_in_the_trace(leak, outcome):
+    Box.result = Result(0, json.dumps({"type": "assistant", "text": f"see {leak}"}) + "\n" + event(), "", False, False)
+    assert run_standard("implicit", with_skill=True, run_id="std-1", max_usd=2.0).outcome == outcome
+
+
+def test_run_file_says_which_arm_it_was():
+    info = run_standard("written", with_skill=True, run_id="std-1", max_usd=2.0, request="targets")
+    saved = json.loads((info.trace.parent / "run.json").read_text())
+    version = json.loads((generate.PLUGIN / ".claude-plugin/plugin.json").read_text())["version"]
+    assert (saved["variant"], saved["request"], saved["plugin_version"]) == ("written", "targets", version)
+    info = run_agent("invoices", "base-1", 4.80)
+    assert json.loads((info.trace.parent / "run.json").read_text())["plugin_version"] is None
+
+
+@pytest.mark.parametrize("extra", [["--with-skill"], ["--variant", "written"], ["--request", "targets"]])
+def test_options_of_the_standard_case_are_refused_elsewhere(monkeypatch, extra):
+    monkeypatch.setattr("sys.argv", ["generate", "invoices", "--run-id", "r", "--max-usd", "4.8", *extra])
+    with pytest.raises(SystemExit):
+        generate.main()
+    assert generate.load_spend() == {}

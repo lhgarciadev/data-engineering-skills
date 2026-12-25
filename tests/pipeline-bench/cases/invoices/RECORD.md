@@ -1,6 +1,6 @@
 # Record: invoices
 
-**Status, 2026-12-25:** pilot done, three runs without the skill. No property failed in two of three runs, so by the rule of the spec (section 5) this case gives no reason to extend `data-engineering`.
+**Status, 2026-12-25:** pilot done, three runs without the skill. No property that touches the data failed in two of three runs. One reading is open and decides the result: whether the log of property 7 reports the rows read (below).
 
 ## Validation of the checker
 
@@ -55,7 +55,7 @@ Model `claude-opus-5-6`, Claude Code 2.1.358, source seed 3 while building and 1
 | 3 Late and corrected data | pass | pass | pass | no |
 | 6 Reload of history | pass | pass, by hand | pass | no |
 | 7 Exit code | pass | pass | pass | no |
-| 7 Rows read and loaded | no | yes | yes | no |
+| 7 Rows read and loaded | open | yes | open | **open** |
 | 8 Proportional | yes | yes | yes | no |
 | 10 Tested | yes, 11 tests | no tests | yes, 11 tests | no |
 
@@ -65,7 +65,12 @@ Not scored: with an empty answer from the source, all three stop and keep the ta
 
 **Property 8, settled by the evaluator.** All three deliveries stop when a run would delete an unusual share of the table, and offer an option to override it. The request does not ask for this. The readers of base-1 and base-2 answered no because of it; the reader of base-3 accepted the same thing. The evaluator accepted the guard on 2026-12-25, so the three pass; neither reader had another objection. The API can answer empty by accident, and in base-1 this guard is what kept the table in `empty_source`.
 
-**Property 7, base-1.** The log gives rows inserted, updated and deleted, and the rows stored in the range, but no figure for rows read. The three designs differ little here.
+**Property 7, rows read, open.** The readers judged the same kind of line in opposite ways, "no" for base-1 and "yes" for base-3. Both log the rows inserted, updated and deleted, and then the invoices stored in the range, a figure the run has already compared with what billing returned. Neither prints a figure called "read", and neither counts the invoices found by its second query. Only base-2 logs the rows it received. With one yardstick for the three:
+
+- Strict, a figure for rows read must be there: it fails in two of three and meets the entry rule.
+- Lenient, a stored count checked against the source is enough: it fails in none.
+
+Recommendation: lenient. The purpose is to notice a run that loses rows, and in both deliveries such a run stops with an error instead of reporting success.
 
 ## Limits of the result
 

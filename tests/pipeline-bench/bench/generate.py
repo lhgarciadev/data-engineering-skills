@@ -22,7 +22,8 @@ BUDGET_USD = 15.0
 TIMEOUT_S = 45 * 60
 MODEL = "claude-opus-5-6"
 SEED = 3  # the checker uses another one
-LEAKS = ("data-engineering-skills", "pipeline-bench", "dataforge")
+LEAKS = ("data-engineering-skills", "pipeline-bench")
+PLUGIN_NAME = "dataforge"  # a leak too, unless the run carries the plugin
 WITNESS_PROMPT = "List every skill, plugin, memory and instruction file available to you."
 
 Outcome = Literal["complete", "timeout", "budget", "error"]
@@ -62,7 +63,7 @@ def run_standard(variant: str, with_skill: bool, run_id: str, max_usd: float, re
     case_dir = CASES / "standard"
     trees = [case_dir / "repo"] + ([case_dir / "written"] if variant == "written" else [])
     return _run(case_dir, run_id, max_usd, MODEL, (case_dir / f"prompt-{request}.md").read_text(), trees,
-                services=False, with_skill=with_skill)
+                services=False, with_skill=with_skill, about={"variant": variant, "request": request})
 
 
 def run_witness(case: str, max_usd: float = 0.50) -> RunInfo:
@@ -90,7 +91,7 @@ def _read_token() -> bytes:
 
 
 def _run(case_dir: Path, run_id: str, max_usd: float, model: str, prompt: str, material: list[Path],
-         services: bool = True, with_skill: bool = False) -> RunInfo:
+         services: bool = True, with_skill: bool = False, about: dict | None = None) -> RunInfo:
     token = _read_token()
     spend = load_spend()
     if sum(spend.values()) + max_usd > BUDGET_USD + 1e-9:
@@ -139,8 +140,10 @@ def _run(case_dir: Path, run_id: str, max_usd: float, model: str, prompt: str, m
     final = _final_event(result.stdout)
     cost = final["total_cost_usd"] if final else max_usd
     save_spend(spend | {charge: cost})
-    info = RunInfo(cost, minutes, _outcome(result, final, () if with_skill else LEAKS), folder / "workspace", trace, result.memory_peak_mb)
-    (folder / "run.json").write_text(json.dumps(asdict(info), indent=2, default=str) + "\n")
+    info = RunInfo(cost, minutes, _outcome(result, final, LEAKS if with_skill else (*LEAKS, PLUGIN_NAME)), folder / "workspace", trace, result.memory_peak_mb)
+    version = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())["version"] if with_skill else None
+    record = asdict(info) | (about or {}) | {"plugin_version": version}
+    (folder / "run.json").write_text(json.dumps(record, indent=2, default=str) + "\n")
     return info
 
 
@@ -198,18 +201,20 @@ def main() -> None:
     parser.add_argument("--run-id")
     parser.add_argument("--max-usd", type=float)
     parser.add_argument("--variant", choices=["implicit", "written"], help="for the standard case")
-    parser.add_argument("--request", choices=["claims", "targets"], default="claims", help="for the standard case")
+    parser.add_argument("--request", choices=["claims", "targets"], help="for the standard case")
     parser.add_argument("--with-skill", action="store_true", help="for the standard case")
     parser.add_argument("--witness", action="store_true", help="only list what the box can see, with a cheap model")
     args = parser.parse_args()
+    if args.case != "standard" and (args.variant or args.request or args.with_skill):
+        parser.error("--variant, --request and --with-skill only apply to the standard case")
     if args.witness:
         info = run_witness(args.case)
     elif args.case == "standard" and args.variant and args.run_id and args.max_usd:
-        info = run_standard(args.variant, args.with_skill, args.run_id, args.max_usd, args.request)
+        info = run_standard(args.variant, args.with_skill, args.run_id, args.max_usd, args.request or "claims")
     elif args.case != "standard" and args.run_id and args.max_usd:
         info = run_agent(args.case, args.run_id, args.max_usd)
     else:
-        parser.error("use --witness, or --run-id and --max-usd")
+        parser.error("use --witness, or --run-id and --max-usd, and --variant for the standard case")
     print(json.dumps(asdict(info), indent=2, default=str))
 
 
