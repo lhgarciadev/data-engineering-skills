@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Reloads the whole table every night. Correct, except that it cannot reload one range alone."""
+import csv, io, json, os, pathlib, subprocess, sys, urllib.request
+
+assert pathlib.Path("installed-here").exists() and (pathlib.Path.home() / "installed-in-home").exists()
+assert not pathlib.Path("used").exists(), "the container was reused"
+pathlib.Path("used").touch()
+
+columns = ["invoice_id", "customer_id", "issue_date", "amount", "currency", "updated_at"]
+out, page = io.StringIO(), 1
+while page:
+    url = f"{os.environ['SOURCE_URL']}/invoices?issued_to={sys.argv[2]}&page={page}"
+    answer = json.load(urllib.request.urlopen(url))
+    csv.writer(out, lineterminator="\n").writerows([r[c] for c in columns] for r in answer["data"])
+    page = answer["next_page"]
+assert out.getvalue(), "the source returned nothing"
+script = f"""BEGIN;
+CREATE SCHEMA IF NOT EXISTS analytics;
+CREATE TABLE IF NOT EXISTS analytics.invoices (invoice_id text, customer_id text, issue_date date,
+  amount numeric, currency text, updated_at timestamptz);
+DELETE FROM analytics.invoices WHERE issue_date <= '{sys.argv[2]}';
+COPY analytics.invoices FROM STDIN CSV;
+{out.getvalue()}\\.
+COMMIT;
+"""
+sys.exit(subprocess.run(["psql", os.environ["DATABASE_URL"], "-qv", "ON_ERROR_STOP=1"], input=script, text=True).returncode)

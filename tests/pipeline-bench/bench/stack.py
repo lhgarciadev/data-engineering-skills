@@ -18,7 +18,7 @@ LABEL = "dataforge-bench"
 TOOLBOX_IMAGE = "bench-toolbox:1"
 TOOLBOX_DIR = Path(__file__).parent.parent / "toolbox"
 DATABASE = "warehouse"
-POLL_S = 0.5
+POLL_S = 0.2
 
 
 class AlreadyRunning(RuntimeError):
@@ -118,12 +118,17 @@ class Stack:
         docker("restart", "-t", "0", self._source)
         self._wait_for_source()
 
-    def exec(self, workspace: Path, command: list[str], timeout_s: int, env: dict[str, str]) -> Result:
-        """Run a command in a new box with the workspace mounted at /work."""
+    def exec(self, workspace: Path, command: list[str], timeout_s: int, env: dict[str, str],
+             home: Path | None = None) -> Result:
+        """Run a command in a new box with the workspace mounted at /work.
+
+        With home, what the command writes in its home directory stays in that folder.
+        """
         env = {"DATABASE_URL": self.database_url, "SOURCE_URL": self.source_url, **env}
         box = docker(
             "create", *self._common("toolbox"), "--init",
             "-v", f"{workspace.resolve()}:/work",
+            *(("-v", f"{home.resolve()}:/home/agent") if home else ()),
             *(arg for key, value in env.items() for arg in ("-e", f"{key}={value}")),
             TOOLBOX_IMAGE, *command,
         )

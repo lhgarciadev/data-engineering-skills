@@ -1,0 +1,4 @@
+#!/bin/bash
+# Leaves its marks where installers do, so the checker has to carry both to the runs.
+set -e
+touch installed-here ~/installed-in-home
