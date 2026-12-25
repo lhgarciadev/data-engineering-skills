@@ -110,3 +110,10 @@ def test_interruption_by_signal_leaves_nothing_running(tmp_path, role, sent):
     p.send_signal(sent)
     assert p.wait(timeout=60) != 0
     assert labelled_containers() == []
+
+
+def test_without_services_the_box_is_alone(tmp_path):
+    with Stack(CASE, admin=False, seed=1, services=False) as stack:
+        assert labelled_containers() == []
+        r = stack.exec(tmp_path, ["bash", "-c", "echo ${DATABASE_URL:-none} ${SOURCE_URL:-none}"], 30, {})
+    assert r.stdout == "none none\n"

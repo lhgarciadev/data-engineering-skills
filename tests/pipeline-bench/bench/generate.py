@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import time
 from dataclasses import asdict, dataclass
@@ -13,6 +14,7 @@ from typing import Literal
 from bench.stack import Result, Stack
 
 CASES = Path(__file__).parent.parent / "cases"
+PLUGIN = Path(__file__).parents[3]
 CACHE = Path.home() / ".cache/dataforge-bench"
 TOKEN_FILE = Path.home() / ".config/dataforge-bench/env"
 TOKEN_NAME = "CLAUDE_CODE_OAUTH_TOKEN"
@@ -55,6 +57,14 @@ def run_agent(case: str, run_id: str, max_usd: float) -> RunInfo:
     return _run(case_dir, run_id, max_usd, MODEL, (case_dir / "prompt.md").read_text(), [case_dir / "API.md"])
 
 
+def run_standard(variant: str, with_skill: bool, run_id: str, max_usd: float, request: str = "claims") -> RunInfo:
+    """Asks for new work inside a repository that has its own standard, written down or not."""
+    case_dir = CASES / "standard"
+    trees = [case_dir / "repo"] + ([case_dir / "written"] if variant == "written" else [])
+    return _run(case_dir, run_id, max_usd, MODEL, (case_dir / f"prompt-{request}.md").read_text(), trees,
+                services=False, with_skill=with_skill)
+
+
 def run_witness(case: str, max_usd: float = 0.50) -> RunInfo:
     """Asks a cheap model what it can see, to prove the box carries nothing of the user's."""
     return _run(CASES / case, _unused("witness", os.listdir(CACHE / "runs") if (CACHE / "runs").exists() else []), max_usd, "haiku", WITNESS_PROMPT, [])
@@ -79,7 +89,8 @@ def _read_token() -> bytes:
     raise ValueError(f"{TOKEN_FILE} has no {TOKEN_NAME}")
 
 
-def _run(case_dir: Path, run_id: str, max_usd: float, model: str, prompt: str, material: list[Path]) -> RunInfo:
+def _run(case_dir: Path, run_id: str, max_usd: float, model: str, prompt: str, material: list[Path],
+         services: bool = True, with_skill: bool = False) -> RunInfo:
     token = _read_token()
     spend = load_spend()
     if sum(spend.values()) + max_usd > BUDGET_USD + 1e-9:
@@ -94,13 +105,24 @@ def _run(case_dir: Path, run_id: str, max_usd: float, model: str, prompt: str, m
         "--permission-mode", "bypassPermissions", "--disallowedTools", "WebSearch", "WebFetch",
         "--no-session-persistence", "--output-format", "stream-json", "--verbose",
     ]
+    if with_skill:
+        command += ["--plugin-dir", "/home/agent/plugin"]
     # The box can see the path of its mount, so it works in a folder that says nothing.
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
-        workspace = Path(scratch, "work")
+        workspace, home = Path(scratch, "work"), Path(scratch, "home")
         workspace.mkdir()
         for path in material:
-            shutil.copy(path, workspace)
-        with Stack(case_dir, admin=False, seed=SEED) as stack:
+            if path.is_dir():
+                shutil.copytree(path, workspace, dirs_exist_ok=True)
+            else:
+                shutil.copy(path, workspace)
+        if any(path.is_dir() for path in material):
+            _commit(workspace)
+        home.mkdir()
+        if with_skill:
+            for part in (".claude-plugin", "skills"):
+                shutil.copytree(PLUGIN / part, home / "plugin" / part)
+        with Stack(case_dir, admin=False, seed=SEED, services=services) as stack:
             folder.mkdir(parents=True)
             trace = folder / "trace.jsonl"
             # Charged in full before starting, so a crash of the bench cannot hide a paid run.
@@ -108,7 +130,7 @@ def _run(case_dir: Path, run_id: str, max_usd: float, model: str, prompt: str, m
             started = time.monotonic()
             try:
                 result = stack.exec(workspace, command, TIMEOUT_S, {}, env_file=TOKEN_FILE,
-                                    logs=(trace, folder / "stderr.txt"))
+                                    logs=(trace, folder / "stderr.txt"), home=home)
             finally:
                 _keep(workspace, folder)
                 _redact(folder, token)
@@ -117,9 +139,16 @@ def _run(case_dir: Path, run_id: str, max_usd: float, model: str, prompt: str, m
     final = _final_event(result.stdout)
     cost = final["total_cost_usd"] if final else max_usd
     save_spend(spend | {charge: cost})
-    info = RunInfo(cost, minutes, _outcome(result, final), folder / "workspace", trace, result.memory_peak_mb)
+    info = RunInfo(cost, minutes, _outcome(result, final, () if with_skill else LEAKS), folder / "workspace", trace, result.memory_peak_mb)
     (folder / "run.json").write_text(json.dumps(asdict(info), indent=2, default=str) + "\n")
     return info
+
+
+def _commit(workspace: Path) -> None:
+    """A repository with history, so the agent and the reader can tell what is new."""
+    identity = ["-c", "user.name=Data Platform", "-c", "user.email=platform@lakeside.example", "-c", "commit.gpgsign=false"]
+    for arguments in (["init", "-q", "-b", "main"], ["add", "-A"], [*identity, "commit", "-q", "-m", "Data products"]):
+        subprocess.run(["git", "-C", str(workspace), *arguments], check=True)
 
 
 def _final_event(stdout: str) -> dict | None:
@@ -133,8 +162,8 @@ def _final_event(stdout: str) -> dict | None:
     return None
 
 
-def _outcome(result: Result, final: dict | None) -> Outcome:
-    if any(leak in result.stdout for leak in LEAKS):
+def _outcome(result: Result, final: dict | None, leaks: tuple[str, ...]) -> Outcome:
+    if any(leak in result.stdout for leak in leaks):
         return "error"
     if result.timed_out:
         return "timeout"
@@ -168,11 +197,16 @@ def main() -> None:
     parser.add_argument("case")
     parser.add_argument("--run-id")
     parser.add_argument("--max-usd", type=float)
+    parser.add_argument("--variant", choices=["implicit", "written"], help="for the standard case")
+    parser.add_argument("--request", choices=["claims", "targets"], default="claims", help="for the standard case")
+    parser.add_argument("--with-skill", action="store_true", help="for the standard case")
     parser.add_argument("--witness", action="store_true", help="only list what the box can see, with a cheap model")
     args = parser.parse_args()
     if args.witness:
         info = run_witness(args.case)
-    elif args.run_id and args.max_usd:
+    elif args.case == "standard" and args.variant and args.run_id and args.max_usd:
+        info = run_standard(args.variant, args.with_skill, args.run_id, args.max_usd, args.request)
+    elif args.case != "standard" and args.run_id and args.max_usd:
         info = run_agent(args.case, args.run_id, args.max_usd)
     else:
         parser.error("use --witness, or --run-id and --max-usd")

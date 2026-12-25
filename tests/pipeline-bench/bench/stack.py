@@ -95,10 +95,11 @@ def _stop(number: int, frame) -> None:
 
 
 class Stack:
-    def __init__(self, case_dir: Path, admin: bool, seed: int):
+    def __init__(self, case_dir: Path, admin: bool, seed: int, services: bool = True):
         self.case_dir = case_dir.resolve()
         self.admin = admin
         self.seed = seed
+        self.services = services
         self._network = f"net-{uuid.uuid4().hex[:8]}"
         self._postgres = self._source = ""
 
@@ -124,7 +125,8 @@ class Stack:
         try:
             docker("build", "-q", "-t", TOOLBOX_IMAGE, "--label", f"{LABEL}-image=1", str(TOOLBOX_DIR))
             docker("network", "create", "--label", f"{LABEL}=1", self._network)
-            self._start_services()
+            if self.services:
+                self._start_services()
         except BaseException:
             self.__exit__()
             raise
@@ -155,7 +157,8 @@ class Stack:
         Secrets go in env_file, never in env, which other processes can read. With logs,
         both streams are written there as they arrive, so an interruption keeps them.
         """
-        env = {"DATABASE_URL": self.database_url, "SOURCE_URL": self.source_url, **env}
+        if self.services:
+            env = {"DATABASE_URL": self.database_url, "SOURCE_URL": self.source_url, **env}
         box = docker(
             "create", *self._common("toolbox"), "--init",
             "-v", f"{workspace.resolve()}:/work",
@@ -180,7 +183,7 @@ class Stack:
                 while p.poll() is None:
                     timed_out = time.monotonic() > deadline
                     peak = max(peak, memory_mb(box))
-                    swapping = sum(swap_mb(c) or 0 for c in (box, self._postgres, self._source)) > MAX_SWAP_MB
+                    swapping = sum(swap_mb(c) or 0 for c in (box, self._postgres, self._source) if c) > MAX_SWAP_MB
                     if timed_out or swapping:
                         docker("kill", box, check=False)
                         p.wait()

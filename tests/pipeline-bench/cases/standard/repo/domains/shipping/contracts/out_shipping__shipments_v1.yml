@@ -1,0 +1,14 @@
+product: shipping.shipments
+version: 1
+owner: shipping-data@lakeside.example
+port: out_shipping__shipments_v1
+freshness: 08:00 UTC
+grain: one row per shipment_no
+columns:
+  - {name: shipment_no, type: varchar, not_null: true, unique: true}
+  - {name: hk_account, type: varchar, not_null: true}
+  - {name: carrier_code, type: varchar, not_null: true}
+  - {name: status, type: varchar}
+  - {name: freight_cost, type: "number(12,2)"}
+  - {name: shipped_at, type: timestamp_tz}
+consumers: [customers, finance]

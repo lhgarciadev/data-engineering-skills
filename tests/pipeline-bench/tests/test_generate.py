@@ -1,10 +1,11 @@
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from bench import generate
-from bench.generate import BudgetExceeded, run_agent
+from bench.generate import BudgetExceeded, run_agent, run_standard
 from bench.limits import NotEnoughResources
 from bench.stack import Result
 
@@ -22,8 +23,8 @@ class Box:
     seen: dict
     starts = True
 
-    def __init__(self, case_dir, admin, seed):
-        Box.seen = {"admin": admin, "seed": seed}
+    def __init__(self, case_dir, admin, seed, services=True):
+        Box.seen = {"admin": admin, "seed": seed, "services": services}
 
     def __enter__(self):
         if not Box.starts:
@@ -33,10 +34,13 @@ class Box:
     def __exit__(self, *exc):
         pass
 
-    def exec(self, workspace, command, timeout_s, env, env_file=None, logs=None):
+    def exec(self, workspace, command, timeout_s, env, env_file=None, logs=None, home=None):
         Box.seen |= {
             "files": sorted(p.name for p in workspace.iterdir()), "command": command,
             "timeout_s": timeout_s, "env": env, "env_file": env_file, "workspace": workspace,
+            "skills": sorted(p.parent.name for p in home.glob("plugin/skills/*/SKILL.md")) if home else [],
+            "history": subprocess.run(["git", "-C", workspace, "log", "--format=%an %s"], capture_output=True, text=True).stdout,
+            "readme": (workspace / "README.md").read_text() if (workspace / "README.md").exists() else "",
         }
         (workspace / "notes.txt").write_text(f"found {TOKEN} in the environment, 1 of 1")
         if isinstance(Box.result, BaseException):
@@ -177,3 +181,31 @@ def test_interrupted_run_keeps_a_clean_trace_and_its_full_charge():
     assert (folder / "trace.jsonl").read_text() == "partial trace [REDACTED]"
     assert (folder / "workspace" / "notes.txt").read_text().startswith("found [REDACTED]")
     assert generate.load_spend() == {"base-1": 4.80}
+
+
+@pytest.mark.parametrize("variant,documented", [("implicit", False), ("written", True)])
+def test_standard_case_starts_from_a_committed_repository(variant, documented):
+    run_standard(variant, with_skill=False, run_id="std-1", max_usd=2.0)
+    assert {"domains", "dbt_project.yml", ".git"} <= set(Box.seen["files"])
+    assert ("docs" in Box.seen["files"]) is documented
+    assert ("standards.md" in Box.seen["readme"]) is documented
+    assert Box.seen["history"].count("\n") == 1
+    assert Box.seen["services"] is False
+    assert Box.seen["skills"] == [] and "--plugin-dir" not in Box.seen["command"]
+
+
+def test_standard_case_can_ask_for_another_piece_of_work():
+    run_standard("implicit", with_skill=False, run_id="std-1", max_usd=2.0, request="targets")
+    assert "freight cost targets" in Box.seen["command"][2]
+    run_standard("implicit", with_skill=False, run_id="std-2", max_usd=2.0)
+    assert "insurance claims" in Box.seen["command"][2]
+
+
+def test_standard_case_with_the_skill_mounts_only_the_plugin():
+    # The plugin's own name in the trace is expected here, not a leak.
+    Box.result = Result(0, '{"plugin": "dataforge"}\n' + event(), "", False, False)
+    info = run_standard("implicit", with_skill=True, run_id="std-1", max_usd=2.0)
+    command = Box.seen["command"]
+    assert command[command.index("--plugin-dir") + 1] == "/home/agent/plugin"
+    assert "data-engineering" in Box.seen["skills"]
+    assert info.outcome == "complete"

@@ -1,0 +1,13 @@
+product: customers.accounts
+version: 1
+owner: customers-data@lakeside.example
+port: out_customers__accounts_v1
+freshness: 08:00 UTC
+grain: one row per account_no
+columns:
+  - {name: hk_account, type: varchar, not_null: true, unique: true}
+  - {name: account_no, type: varchar, not_null: true, unique: true}
+  - {name: legal_name, type: varchar}
+  - {name: segment, type: varchar}
+  - {name: country, type: varchar}
+consumers: [shipping, finance]
