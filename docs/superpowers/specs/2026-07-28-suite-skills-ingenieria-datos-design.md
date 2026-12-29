@@ -104,7 +104,7 @@ Los tópicos detallados de cada skill (más allá de este propósito de alto niv
   1. Identifica cuáles de las 9 skills de dominio aplican a la tarea.
   2. Despacha un subagente por dominio relevante, **en paralelo cuando el entorno lo soporta** — redactado en lenguaje neutro de runtime, no atado a un tool específico de Claude Code, para que cada plataforma lo traduzca a su propio mecanismo: `Agent` tool nativo en Claude Code, `invoke_agent` nativo en Gemini CLI, `spawn_agent` en Codex CLI (requiere `multi_agent = true` en `~/.codex/config.toml` — apagado por defecto). **Fallback explícito**: si el entorno no soporta despacho de subagentes, hace el análisis de cada dominio en secuencia dentro de la misma sesión en vez de fallar.
   3. Sintetiza los resultados en una sola respuesta, señalando explícitamente las interacciones cruzadas entre dominios que un análisis aislado no vería (ejemplo: una partition key de Spark que no calza con la clustering key del warehouse).
-- **Qué NO hace**: no ejecuta cambios de código ni ningún paso equivalente al "PR → CI → merge" de la skill `pm` de referencia (`catalhyst-matchmaking`) — esta suite es de referencia/diseño, no de ejecución de trabajo. La analogía con `pm` es solo el patrón de delegar análisis paralelizable a subagentes de solo lectura, no su ciclo de ejecución completo.
+- **Qué NO hace**: no ejecuta cambios de código ni ningún paso equivalente al "PR → CI → merge" de la skill `pm` de otro proyecto, usada como referencia — esta suite es de referencia/diseño, no de ejecución de trabajo. La analogía con `pm` es solo el patrón de delegar análisis paralelizable a subagentes de solo lectura, no su ciclo de ejecución completo.
 
 ## 6. Migración de `python-data-engineering`
 
